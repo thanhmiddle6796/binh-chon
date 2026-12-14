@@ -273,20 +273,19 @@ body.present-body.idle{cursor:none}
 .tcard img{width:100%;height:100%;object-fit:cover;display:block}
 .tcard .tn{position:absolute;left:0;right:0;top:0;padding:.5em .5em 1.4em;background:linear-gradient(#000c,transparent);color:#fff;font-weight:800;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--font-title)}
 @keyframes tIn{from{opacity:0;transform:translateY(40px) scale(.95)}to{opacity:1;transform:none}}
-/* Màn chiếu: bảng xếp hạng */
-.lb{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:1.2vh}
-.lbrow{display:flex;align-items:center;gap:1.2vw;background:#0007;border-radius:1vw;padding:0 1.4vw;height:var(--rh);flex:none;animation:lbIn .8s cubic-bezier(.2,1.2,.4,1) both;animation-delay:var(--dl);backdrop-filter:blur(6px)}
-.lbrow .rk{font-size:1.9em;font-weight:900;width:2.3em;text-align:center;font-family:var(--font-title);flex:none}
-.lbrow .im{height:86%;aspect-ratio:9/16;border-radius:.5vw;overflow:hidden;flex:none;background:#0005}
-.lbrow .im img{width:100%;height:100%;object-fit:cover;display:block}
-.lbrow .nm{flex:1;font-weight:800;font-size:1.55em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--font-title)}
-.lbrow .bar{flex:1.1;height:28%;background:#ffffff1f;border-radius:99px;overflow:hidden}
-.lbrow .bar i{display:block;height:100%;background:var(--accent);width:0;transition:width 1.3s cubic-bezier(.2,.8,.2,1)}
-.lbrow .vv{font-weight:900;font-size:1.7em;width:5.6em;text-align:right;flex:none;font-variant-numeric:tabular-nums}
-.lbrow .vv small{font-size:.55em;opacity:.75;margin-left:.3em}
-.lbrow.r1{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 60%,#0000),#0007);box-shadow:0 0 50px color-mix(in srgb,var(--accent) 55%,transparent)}
-.lbrow.r1 .nm{font-size:1.95em}
-@keyframes lbIn{from{opacity:0;transform:translateX(-80px) scale(.96)}to{opacity:1;transform:none}}
+/* Màn chiếu: bảng xếp hạng kiểu bục vinh danh */
+.lb{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.lb-row{display:flex;justify-content:center;align-items:flex-end}
+.pod{display:flex;flex-direction:column;align-items:center;flex:none;animation:podIn .9s cubic-bezier(.2,1.3,.4,1) both}
+.pod .pi{position:relative;aspect-ratio:9/16;border-radius:.6em;overflow:hidden;background:#0005;box-shadow:0 12px 34px #000a}
+.pod .pi img{width:100%;height:100%;object-fit:cover;display:block}
+.pod .md{position:absolute;top:.25em;left:.25em;font-size:1.9em;line-height:1;filter:drop-shadow(0 2px 6px #000c)}
+.pod .md.n{font-size:1em;font-weight:900;background:#000b;color:#fff;border-radius:99px;padding:.25em .6em}
+.pod .pn{margin-top:.35em;font-weight:800;font-family:var(--font-title);text-align:center;line-height:1.15;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-shadow:0 2px 10px #000c}
+.pod .pvv{font-size:.8em;opacity:.9;font-variant-numeric:tabular-nums;margin-top:.15em}
+.pod.p1 .pi{outline:.18em solid var(--accent);box-shadow:0 0 70px color-mix(in srgb,var(--accent) 65%,transparent)}
+.pod.p1 .pn{color:var(--text)}
+@keyframes podIn{from{opacity:0;transform:translateY(50px) scale(.85)}to{opacity:1;transform:none}}
 .p-hero small{display:block;font-size:.45em;font-weight:600;opacity:.85;margin-top:.6em}
 .wall-list{display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow:auto}
 .wall-item{display:flex;gap:10px;align-items:flex-start;background:var(--ui-panel2);border:1px solid var(--ui-line);border-radius:10px;padding:10px 12px}
@@ -838,7 +837,7 @@ function roundView(rid) {
     B.setDoc('meta/live', { roundId: on ? rid : null }, true).catch(e => toast('Lỗi: ' + e.message));
     if (on) { if (!presWin || presWin.closed) openPresenter(); else { try { presWin.focus(); } catch { } toast('Đã đưa lượt này lên màn chiếu'); } }
   } });
-  const cQR = h('input', { type: 'checkbox', onchange: e => upd({ showQR: e.target.checked }) });
+  const bQR = h('button', { class: 'btn', onclick: () => upd({ showQR: !(R().showQR !== false) }) });
   const bRes = h('button', { class: 'btn', onclick: () => upd({ showResults: !(R().showResults !== false) }) });
   const bPreT = h('button', { onclick: () => upd({ preView: 'tiers' }) }, '🏛 Đề cử theo tầng');
   const bPreW = h('button', { onclick: () => upd({ preView: 'wall' }) }, '💬 Lời chúc & emoji');
@@ -857,7 +856,7 @@ function roundView(rid) {
         h('div', { class: 'row' }, chip, timer, stats),
         h('div', { class: 'row' }, bStart, bStop, bAdd, bLive),
         preRow,
-        h('div', { class: 'row' }, bRes, h('label', { class: 'check' }, cQR, 'Hiện mã QR trên màn chiếu')),
+        h('div', { class: 'row' }, bRes, bQR),
         h('div', { class: 'row' }, h('button', { class: 'btn', onclick: exportCSV }, '⬇ Xuất kết quả CSV'), bReset,
           h('button', { class: 'btn danger', onclick: deleteRound }, '🗑 Xoá lượt'))),
       h('div', { class: 'qr-box' }, qrCanvas, qrMsg,
@@ -1022,7 +1021,7 @@ function roundView(rid) {
     { const { x, y } = titleXY(r); sync(fTX, String(x < 0.34 ? 0 : x > 0.66 ? 1 : 0.5)); sync(fTY, Math.round(y * 100));
       if (document.activeElement !== fTY) tyLabel.textContent = Math.round(y * 100) + '%'; }
     if (![fTSize, fTY].includes(document.activeElement)) lpRound = null; drawLayoutPreview();
-    sync(cQR, r.showQR !== false);
+    { const q = r.showQR !== false; bQR.textContent = q ? '🔳 Đang HIỆN mã QR trên màn chiếu — bấm để ẩn' : '🚫 Đang ẨN mã QR — bấm để hiện'; bQR.className = 'btn' + (q ? ' primary' : ''); }
     bLive.textContent = A.live.roundId === rid ? '📺 Đang trên màn chiếu (gỡ xuống)' : '📺 Đưa lên màn chiếu';
     bLive.className = 'btn' + (A.live.roundId === rid ? ' primary' : '');
     syncOptions(); tick();
@@ -1300,28 +1299,42 @@ function presenter() {
     }
     box.replaceChildren(...cards);
   }
-  // ----- Bảng xếp hạng Top N -----
+  // ----- Bảng xếp hạng Top N (bục vinh danh): Top 1 to nhất ở giữa, Top 2–3 nhỏ dần bên dưới, các hạng sau bằng nhau -----
   function renderBoard(r, t) {
     const opts = r.options || [];
     const sorted = opts.map((o, i) => ({ o, i, v: t.counts[o.id] || 0 })).sort((a, b) => b.v - a.v || a.i - b.i);
     const top = sorted.slice(0, r.topN > 0 ? r.topN : sorted.length);
     if (lastMode !== 'board') { lastMode = 'board'; els.clear(); results.replaceChildren(h('div', { class: 'lb' })); }
-    const box = results.firstChild; const H = results.clientHeight;
-    const sig = JSON.stringify([top.map(x => [x.o.id, x.v, x.o.name, x.o.img]), H]);
-    if (box.dataset.sig === sig || !H) return; const firstShow = !box.dataset.sig; box.dataset.sig = sig;
-    const N = top.length, gap = H * 0.012, rh = Math.min((H - gap * (N - 1)) / Math.max(N, 1), H * 0.2);
-    box.style.fontSize = Math.max(10, Math.min(rh * 0.24, 30)) + 'px';
-    const max = Math.max(1, ...top.map(x => x.v)), total = t.votes || 0;
+    const box = results.firstChild; const W = results.clientWidth, H = results.clientHeight;
+    const sig = JSON.stringify([top.map(x => [x.o.id, x.v, x.o.name, x.o.img]), W, H]);
+    if (box.dataset.sig === sig || !W || !H || !top.length) return; box.dataset.sig = sig;
+    const n = top.length, m = Math.max(0, n - 3), total = t.votes || 0;
+    const R2 = 0.74, R3 = 0.6, LBL = 1.3; // chiều cao thẻ ≈ ảnh + nhãn tên
+    const gy = H * 0.025, gx = W * 0.03;
+    let rr = 0.42, h1 = 0;
+    for (let k = 0; k < 8; k++) {
+      const rows = [1, n >= 2 ? R2 : 0, m ? rr : 0].filter(Boolean);
+      h1 = (H - gy * (rows.length - 1)) / (LBL * rows.reduce((a, b) => a + b, 0));
+      h1 = Math.min(h1, (W * 0.42) * 16 / 9);
+      if (n >= 2) h1 = Math.min(h1, (W - gx) / ((R2 + R3) * 9 / 16));
+      const podRest = Math.max(rr * h1 * 9 / 16, Math.max(H * 0.026, rr * h1 * 9 / 16 * 0.11) * 7.5);
+      if (m && podRest * m + gx * m > W) rr = Math.max(0.12, rr * 0.9); else break;
+    }
     const medal = ['🥇', '🥈', '🥉'];
-    box.replaceChildren(...top.map((x, rank) => {
-      const img = h('img'); setImg(img, x.o.img); const fill = h('i');
-      const delay = firstShow ? (N - 1 - rank) * 0.6 + (rank === 0 ? 0.6 : 0) : 0;
-      requestAnimationFrame(() => setTimeout(() => fill.style.width = (x.v / max * 100) + '%', delay * 1000 + 150));
-      return h('div', { class: 'lbrow' + (rank === 0 && x.v > 0 ? ' r1' : ''), style: { '--rh': rh + 'px', '--dl': delay + 's' } },
-        h('div', { class: 'rk' }, medal[rank] || '#' + (rank + 1)), h('div', { class: 'im' }, img), h('div', { class: 'nm', text: x.o.name }),
-        h('div', { class: 'bar' }, fill), h('div', { class: 'vv' }, String(x.v), h('small', {}, total ? Math.round(x.v / total * 100) + '%' : '0%')));
-    }));
-    box.querySelectorAll('.lbrow').forEach(el => { const v = el.style.getPropertyValue('--dl'); el.style.animationDelay = v; });
+    const base = m ? 0.5 + m * 0.12 : 0;
+    const delayOf = rank => rank >= 3 ? (rank - 3) * 0.12 : rank === 2 ? base : rank === 1 ? base + 0.8 : base + 1.8;
+    const card = (x, rank, hImg) => {
+      const w = hImg * 9 / 16, img = h('img'); setImg(img, x.o.img);
+      const fs = Math.max(H * 0.026, w * 0.11), podW = Math.max(w, fs * 7.5); // khung nhãn rộng hơn ảnh nhỏ để tên không bị xuống dòng
+      return h('div', { class: 'pod' + (rank === 0 ? ' p1' : ''), style: { width: podW + 'px', fontSize: fs + 'px', animationDelay: delayOf(rank) + 's', margin: `0 ${gx / 2}px` } },
+        h('div', { class: 'pi', style: { width: w + 'px' } }, img, h('div', { class: 'md' + (rank < 3 ? '' : ' n') }, medal[rank] || '#' + (rank + 1))),
+        h('div', { class: 'pn', text: x.o.name }),
+        h('div', { class: 'pvv' }, `${x.v} phiếu · ${total ? Math.round(x.v / total * 100) : 0}%`));
+    };
+    const rows = [h('div', { class: 'lb-row' }, card(top[0], 0, h1))];
+    if (n >= 2) rows.push(h('div', { class: 'lb-row', style: { marginTop: gy + 'px' } }, card(top[1], 1, h1 * R2), n >= 3 ? card(top[2], 2, h1 * R3) : null));
+    if (m) rows.push(h('div', { class: 'lb-row', style: { marginTop: gy + 'px' } }, top.slice(3).map((x, j) => card(x, j + 3, h1 * rr))));
+    box.replaceChildren(...rows);
   }
   // ----- Lời chúc & emoji -----
   const WL = { pool: [], queue: [], active: [] };
