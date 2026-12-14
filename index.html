@@ -8,7 +8,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script src="config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js" crossorigin>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js" crossorigin>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js" crossorigin>
 <style>
 :root{
   --font-body:'Be Vietnam Pro',system-ui,sans-serif; --font-title:'Be Vietnam Pro',system-ui,sans-serif;
@@ -27,6 +32,8 @@ input,select,textarea{font:inherit}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 .hidden{display:none!important}
 .loading{position:fixed;inset:0;display:grid;place-items:center;font-size:18px;opacity:.85;text-align:center;padding:24px}
+.spin{width:38px;height:38px;margin:0 auto 14px;border:4px solid #ffffff33;border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 
 /* ================= ADMIN ================= */
 body.admin-body{background:var(--ui-bg);color:var(--ui-text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -238,12 +245,62 @@ body.present-body.idle{cursor:none}
 .phone-top{display:flex;gap:8px;align-items:center;color:#e9ebf0;font-size:14px}
 .phone-top span{margin-right:8px}
 .phone-wrap iframe{border:0;border-radius:30px;background:#000;box-shadow:0 0 0 10px #22252c,0 20px 60px #000a}
+.v-wall{width:100%;display:flex;flex-direction:column;gap:8px}
+.v-reacts{display:flex;justify-content:space-between;gap:2px;background:#0008;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:99px;padding:4px 8px}
+.v-reacts button{background:none;border:none;font-size:26px;line-height:1;padding:4px 2px;transition:transform .12s;flex:1}
+.v-reacts button:active{transform:scale(1.4)}
+.v-wish{display:flex;gap:8px}
+.v-wish input{flex:1;min-width:0;border:none;border-radius:99px;padding:11px 16px;font-size:16px;background:#ffffffee;color:#111}
+.v-wish button{border:none;border-radius:99px;padding:0 18px;background:var(--accent);color:#fff;font-weight:700;font-size:15px}
+.v-wish button:disabled{opacity:.5}
+.v-float{position:fixed;font-size:34px;pointer-events:none;z-index:60;animation:vfloat 1.3s ease-out forwards}
+@keyframes vfloat{0%{transform:translate(-50%,0) scale(.6);opacity:0}15%{opacity:1;transform:translate(-50%,-24px) scale(1.25)}100%{transform:translate(calc(-50% + var(--dx)),-240px) scale(1);opacity:0}}
+/* Màn chiếu: lời chúc & emoji */
+.wall{position:absolute;inset:0;overflow:hidden}
+.wall-empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:2.2em;font-weight:800;font-family:var(--font-title);opacity:.9;padding:0 5vw;line-height:1.3}
+.wish{position:absolute;max-width:30%;background:#ffffffee;color:#1a1a22;border-radius:1.1em;padding:.75em 1.05em;font-size:1.35em;line-height:1.3;box-shadow:0 12px 40px #0006;animation:wishIn .6s cubic-bezier(.2,1.4,.4,1) both;overflow-wrap:anywhere}
+.wish b{display:block;font-size:.7em;color:var(--accent);margin-bottom:.2em}
+.wish.out{animation:wishOut .6s ease forwards}
+@keyframes wishIn{from{opacity:0;transform:scale(.4) rotate(var(--r))}to{opacity:1;transform:scale(1) rotate(var(--r))}}
+@keyframes wishOut{from{opacity:1;transform:scale(1) rotate(var(--r))}to{opacity:0;transform:scale(.85) translateY(-24px) rotate(var(--r))}}
+.fly-layer{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:6}
+.fly{position:absolute;bottom:-70px;font-size:calc(3.4vw*var(--scale));pointer-events:none;animation:fly var(--d,3.8s) ease-out forwards;will-change:transform}
+@keyframes fly{0%{transform:translate(0,0) scale(.5);opacity:0}10%{opacity:1}50%{transform:translate(var(--sx),-48vh) scale(1.1)}100%{transform:translate(calc(var(--sx) * -1),-100vh) scale(.9);opacity:0}}
+/* Màn chiếu: đề cử theo tầng */
+.tiers{position:absolute;inset:0}
+.tcard{position:absolute;animation:tIn .7s both}
+.tcard .ti{position:relative;width:100%;aspect-ratio:9/16;border-radius:.7vw;overflow:hidden;background:#0005;box-shadow:0 12px 34px #000a}
+.tcard img{width:100%;height:100%;object-fit:cover;display:block}
+.tcard .tn{position:absolute;left:0;right:0;top:0;padding:.5em .5em 1.4em;background:linear-gradient(#000c,transparent);color:#fff;font-weight:800;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--font-title)}
+@keyframes tIn{from{opacity:0;transform:translateY(40px) scale(.95)}to{opacity:1;transform:none}}
+/* Màn chiếu: bảng xếp hạng */
+.lb{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:1.2vh}
+.lbrow{display:flex;align-items:center;gap:1.2vw;background:#0007;border-radius:1vw;padding:0 1.4vw;height:var(--rh);flex:none;animation:lbIn .8s cubic-bezier(.2,1.2,.4,1) both;animation-delay:var(--dl);backdrop-filter:blur(6px)}
+.lbrow .rk{font-size:1.9em;font-weight:900;width:2.3em;text-align:center;font-family:var(--font-title);flex:none}
+.lbrow .im{height:86%;aspect-ratio:9/16;border-radius:.5vw;overflow:hidden;flex:none;background:#0005}
+.lbrow .im img{width:100%;height:100%;object-fit:cover;display:block}
+.lbrow .nm{flex:1;font-weight:800;font-size:1.55em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--font-title)}
+.lbrow .bar{flex:1.1;height:28%;background:#ffffff1f;border-radius:99px;overflow:hidden}
+.lbrow .bar i{display:block;height:100%;background:var(--accent);width:0;transition:width 1.3s cubic-bezier(.2,.8,.2,1)}
+.lbrow .vv{font-weight:900;font-size:1.7em;width:5.6em;text-align:right;flex:none;font-variant-numeric:tabular-nums}
+.lbrow .vv small{font-size:.55em;opacity:.75;margin-left:.3em}
+.lbrow.r1{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 60%,#0000),#0007);box-shadow:0 0 50px color-mix(in srgb,var(--accent) 55%,transparent)}
+.lbrow.r1 .nm{font-size:1.95em}
+@keyframes lbIn{from{opacity:0;transform:translateX(-80px) scale(.96)}to{opacity:1;transform:none}}
+.p-hero small{display:block;font-size:.45em;font-weight:600;opacity:.85;margin-top:.6em}
+.wall-list{display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow:auto}
+.wall-item{display:flex;gap:10px;align-items:flex-start;background:var(--ui-panel2);border:1px solid var(--ui-line);border-radius:10px;padding:10px 12px}
+.wall-item .tx{flex:1;font-size:14px;overflow-wrap:anywhere}
+.wall-item .tx b{display:block;font-size:12px;color:var(--ui-muted);font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--ui-line);border-radius:10px;overflow:hidden}
+.seg button{background:var(--ui-panel2);border:none;color:var(--ui-text);padding:8px 12px;font-size:13px}
+.seg button.on{background:var(--ui-accent);color:#fff}
 .demo-bar{position:fixed;top:0;left:0;right:0;background:#f5a623;color:#111;font:600 12px system-ui;text-align:center;padding:3px;z-index:50}
 </style>
 </head>
 <body>
 <div id="bg" class="gradient"></div>
-<div id="app"><div class="loading">Đang tải…</div></div>
+<div id="app"><div class="loading"><div><div class="spin"></div>Đang tải…</div></div></div>
 <div id="toast"></div>
 
 <script type="module">
@@ -260,7 +317,7 @@ function h(tag, attrs, ...kids) {
     if (v == null || v === false) continue;
     if (k === 'class') el.className = v;
     else if (k === 'text') el.textContent = v;
-    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (k === 'style' && typeof v === 'object') { for (const [sk, sv] of Object.entries(v)) { if (sv == null || sv === '') continue; if (sk.startsWith('--')) el.style.setProperty(sk, sv); else el.style[sk] = sv; } }
     else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
     else if (k === 'value' || k === 'checked' || k === 'disabled' || k === 'multiple') el[k] = v;
     else el.setAttribute(k, v === true ? '' : v);
@@ -293,7 +350,9 @@ if (hasFirebase) {
   const [FA, FU, FS] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
   const app = FA.initializeApp(CFG.firebase);
   const auth = FU.getAuth(app);
-  const db = FS.initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
+  let db;
+  try { db = FS.initializeFirestore(app, { experimentalAutoDetectLongPolling: true, localCache: FS.persistentLocalCache({ tabManager: FS.persistentMultipleTabManager() }) }); }
+  catch (e) { db = FS.initializeFirestore(app, { experimentalAutoDetectLongPolling: true }); }
   const dref = p => FS.doc(db, p);
   const snapData = s => s.exists() ? s.data({ serverTimestamps: 'estimate' }) : null;
   B = {
@@ -302,6 +361,14 @@ if (hasFirebase) {
     ms: v => v == null ? 0 : typeof v === 'number' ? v : v.toMillis ? v.toMillis() : 0,
     watchDoc(p, cb) { return FS.onSnapshot(dref(p), s => cb(snapData(s), s.metadata), e => { console.warn(p, e); cb(null, { error: e }); }); },
     watchCol(p, cb) { return FS.onSnapshot(FS.collection(db, p), s => cb(s.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }))), e => { console.warn(p, e); cb([], e); }); },
+    // Truy vấn mới nhất theo trường thời gian; cb(list, added, first)
+    watchLatest(p, field, n, cb) {
+      let first = true;
+      return FS.onSnapshot(FS.query(FS.collection(db, p), FS.orderBy(field, 'desc'), FS.limit(n)), s => {
+        const map = d => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) });
+        cb(s.docs.map(map), s.docChanges().filter(c => c.type === 'added').map(c => map(c.doc)), first); first = false;
+      }, e => { console.warn(p, e); });
+    },
     getDoc: async p => snapData(await FS.getDoc(dref(p))),
     setDoc: (p, d, merge = false) => FS.setDoc(dref(p), d, { merge }),
     updateDoc: (p, d) => FS.updateDoc(dref(p), d),
@@ -358,6 +425,14 @@ if (hasFirebase) {
     ms: v => typeof v === 'number' ? v : 0,
     watchDoc(p, cb) { p = norm(p); const s = { path: p, doc: true, emit: () => cb(clone(store[p] ?? null), { fromCache: false }) }; subs.add(s); setTimeout(s.emit, 0); return () => subs.delete(s); },
     watchCol(p, cb) { p = norm(p); const s = { path: p, doc: false, emit: () => cb(colDocs(p)) }; subs.add(s); setTimeout(s.emit, 0); return () => subs.delete(s); },
+    watchLatest(p, field, n, cb) {
+      p = norm(p); let prev = null;
+      const s = { path: p, doc: false, emit: () => {
+        const list = colDocs(p).sort((a, b) => (b[field] || 0) - (a[field] || 0)).slice(0, n);
+        const added = prev ? list.filter(d => !prev.has(d.id)) : list; const first = !prev; prev = new Set(list.map(d => d.id)); cb(list, added, first);
+      } };
+      subs.add(s); setTimeout(s.emit, 0); return () => subs.delete(s);
+    },
     getDoc: async p => clone(store[norm(p)] ?? null),
     setDoc: async (p, d, merge = false) => { p = norm(p); store[p] = merge ? { ...(store[p] || {}), ...resolve(clone(d)) } : resolve(clone(d)); commit([p]); },
     updateDoc: async (p, d) => { p = norm(p); if (!store[p]) throw new Error('not-found'); store[p] = { ...store[p], ...resolve(clone(d)) }; commit([p]); },
@@ -374,7 +449,7 @@ if (hasFirebase) {
 // ---------------- Giao diện chung (theme) ----------------
 const FONTS = ['Be Vietnam Pro', 'Inter', 'Roboto', 'Montserrat', 'Nunito', 'Lexend', 'Quicksand', 'Mulish', 'Josefin Sans', 'Oswald', 'Anton', 'Bungee', 'Baloo 2', 'Playfair Display', 'Lora', 'Merriweather', 'Dancing Script', 'Pacifico', 'Lobster'];
 const DEF_THEME = { fontBody: 'Be Vietnam Pro', fontTitle: 'Be Vietnam Pro', textColor: '#ffffff', accentColor: '#ff3d71', bgColor: '#1b1530', overlay: 0.45, scale: 1, bg: null, bgMobile: null };
-const DEF_CONFIG = { eventName: 'Bình chọn trực tiếp', identity: 'device' };
+const DEF_CONFIG = { eventName: 'Bình chọn trực tiếp', identity: 'device', wallEnabled: true };
 const loadedFonts = new Set();
 function loadFont(name) {
   name = cleanFont(name); if (!name || loadedFonts.has(name)) return; loadedFonts.add(name);
@@ -392,7 +467,7 @@ function loadImage(id) {
   imgCache.set(id, p); return p;
 }
 let bgToken = 0;
-async function applyTheme(t, mobile = false) {
+async function applyTheme(t, mobile = false, delayBg = 0) {
   t = { ...DEF_THEME, ...(t || {}) };
   const st = document.documentElement.style;
   loadFont(t.fontBody); loadFont(t.fontTitle);
@@ -405,11 +480,16 @@ async function applyTheme(t, mobile = false) {
   st.setProperty('--scale', clamp(t.scale, 0.6, 2, 1));
   const id = mobile ? (t.bgMobile || t.bg) : t.bg;
   const my = ++bgToken;
+  if (delayBg && id && !imgCache.has(id)) await new Promise(r => setTimeout(r, delayBg));
   const data = id ? await loadImage(id) : null;
   if (my !== bgToken) return data;
   const bg = $('#bg'); bg.style.backgroundImage = data ? `url("${data}")` : ''; bg.classList.toggle('gradient', !data);
   return data;
 }
+
+// Cảm xúc kiểu Facebook
+const REACTS = [['like', '👍'], ['love', '❤️'], ['care', '🥰'], ['haha', '😆'], ['wow', '😮'], ['sad', '😢'], ['angry', '😡']];
+const REACT_MAP = Object.fromEntries(REACTS);
 
 // ---------------- Logic lượt bình chọn ----------------
 const endOf = r => (r && r.duration > 0 && r.openedAt) ? B.ms(r.openedAt) + r.duration * 1000 : 0;
@@ -428,7 +508,13 @@ function tally(r, ballots) {
   }
   return { counts, voters, votes };
 }
-function drawQR(canvas, text, px = 640) {
+let qrLibP = null;
+function loadQRLib() {
+  if (window.qrcode) return Promise.resolve(true);
+  return qrLibP ||= new Promise(res => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'; sc.onload = () => res(true); sc.onerror = () => { qrLibP = null; res(false); }; document.head.append(sc); });
+}
+async function drawQR(canvas, text, px = 640) {
+  await loadQRLib();
   if (!window.qrcode) return false;
   const q = window.qrcode(0, 'M'); q.addData(text); q.make();
   const n = q.getModuleCount(), m = 2, cell = Math.max(1, Math.floor(px / (n + m * 2))), s = cell * (n + m * 2);
@@ -452,7 +538,7 @@ async function fileToImage(file, w, h, quality = 0.82, max = 1920) {
   } finally { URL.revokeObjectURL(url); }
 }
 // Ảnh lựa chọn: lưu ảnh gốc (để cắt lại) + ảnh đã cắt 9:16
-const OUT_W = B.demo ? 360 : 576, OUT_H = B.demo ? 640 : 1024;
+const OUT_W = B.demo ? 360 : 540, OUT_H = B.demo ? 640 : 960;
 const makeSource = f => B.demo ? fileToImage(f, 0, 0, 0.7, 900) : fileToImage(f, 0, 0, 0.85, 1600);
 const loadImgEl = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Không đọc được ảnh (hãy dùng JPG/PNG/WebP)')); i.src = src; });
 function canvasJPEG(c, q = 0.82) { let out = c.toDataURL('image/jpeg', q); while (out.length > 900000 && q > 0.35) { q -= 0.1; out = c.toDataURL('image/jpeg', q); } return out; }
@@ -475,7 +561,7 @@ function renderCrop(img, cr) {
   g.fillStyle = '#000'; g.fillRect(0, 0, OUT_W, OUT_H); g.imageSmoothingQuality = 'high';
   g.translate(OUT_W / 2 + cr.x * OUT_H, OUT_H / 2 + cr.y * OUT_H); g.rotate(cr.rot * Math.PI / 180);
   g.scale(cr.s * OUT_H * (cr.flip || 1), cr.s * OUT_H); g.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
-  return canvasJPEG(c, B.demo ? 0.72 : 0.82);
+  return canvasJPEG(c, B.demo ? 0.72 : 0.76);
 }
 async function autoCrop(src) { const img = await loadImgEl(src); const cr = { x: 0, y: 0, s: coverScale(img), rot: 0, flip: 1 }; return { data: renderCrop(img, cr), crop: cr }; }
 
@@ -693,7 +779,7 @@ function adminApp(user) {
   B.watchCol('rounds', list => {
     A.rounds = Object.fromEntries(list.map(r => [r.id, r])); renderSide();
     if (!A.loaded) { A.loaded = true; const f = sortedRounds()[0]; select(f ? f.id : null); return; }
-    if (A.sel && A.sel !== 'settings' && !A.rounds[A.sel]) select(sortedRounds()[0]?.id || null);
+    if (A.sel && A.sel !== 'settings' && A.sel !== 'wall' && !A.rounds[A.sel]) select(sortedRounds()[0]?.id || null);
     else A.view?.onRound?.();
   });
   setInterval(() => A.view?.tick?.(), 250);
@@ -712,11 +798,12 @@ function renderSide() {
   s.append(h('button', { class: 'btn', style: { marginTop: '6px' }, onclick: createRound }, '+ Thêm lượt bình chọn'));
   s.append(h('h4', {}, 'Thiết lập'));
   s.append(h('button', { class: 'side-item' + (A.sel === 'settings' ? ' sel' : ''), onclick: () => select('settings') }, '🎨', h('span', { class: 't' }, 'Giao diện & người tham gia')));
+  s.append(h('button', { class: 'side-item' + (A.sel === 'wall' ? ' sel' : ''), onclick: () => select('wall') }, '💬', h('span', { class: 't' }, 'Lời chúc & emoji')));
 }
 
 async function createRound() {
   const id = B.newId(); const n = Object.keys(A.rounds).length + 1;
-  await B.setDoc('rounds/' + id, { title: 'Lượt bình chọn ' + n, maxVotes: 1, allowStack: true, duration: 60, status: 'draft', openedAt: null, layout: 'auto', topN: 0, showQR: true, showResults: true, options: [], createdAt: B.TS() });
+  await B.setDoc('rounds/' + id, { title: 'Lượt bình chọn ' + n, maxVotes: 1, allowStack: true, duration: 60, status: 'draft', openedAt: null, layout: 'auto', topN: 3, preView: 'tiers', showQR: true, showResults: true, options: [], createdAt: B.TS() });
   select(id);
 }
 
@@ -724,6 +811,7 @@ function select(id) {
   A.unsub.forEach(u => u()); A.unsub = []; A.view = null; A.sel = id; A.ballots = [];
   renderSide(); A.main.replaceChildren();
   if (id === 'settings') A.view = settingsView();
+  else if (id === 'wall') A.view = wallView();
   else if (id) A.view = roundView(id);
   else A.main.append(h('div', { class: 'card empty' }, h('h2', {}, 'Chưa có lượt bình chọn nào'), h('p', {}, 'Tạo lượt đầu tiên, thêm các lựa chọn kèm ảnh 9:16 rồi bấm “Bắt đầu”.'), h('button', { class: 'btn primary', onclick: createRound }, '+ Tạo lượt bình chọn')));
 }
@@ -751,27 +839,32 @@ function roundView(rid) {
     if (on) { if (!presWin || presWin.closed) openPresenter(); else { try { presWin.focus(); } catch { } toast('Đã đưa lượt này lên màn chiếu'); } }
   } });
   const cQR = h('input', { type: 'checkbox', onchange: e => upd({ showQR: e.target.checked }) });
-  const cRes = h('input', { type: 'checkbox', onchange: e => upd({ showResults: e.target.checked }) });
+  const bRes = h('button', { class: 'btn', onclick: () => upd({ showResults: !(R().showResults !== false) }) });
+  const bPreT = h('button', { onclick: () => upd({ preView: 'tiers' }) }, '🏛 Đề cử theo tầng');
+  const bPreW = h('button', { onclick: () => upd({ preView: 'wall' }) }, '💬 Lời chúc & emoji');
+  const preRow = h('div', { class: 'row' }, h('span', { class: 'muted' }, 'Màn chiếu trước giờ bắt đầu:'), h('div', { class: 'seg' }, bPreT, bPreW));
   const bReset = h('button', { class: 'btn danger', onclick: async () => {
     if (!confirm('Xoá toàn bộ phiếu của lượt này và đưa về trạng thái chưa bắt đầu?')) return;
     await B.deleteCol(`rounds/${rid}/ballots`); await upd({ status: 'draft', openedAt: null }); toast('Đã xoá phiếu');
   } }, '↺ Xoá phiếu & làm lại');
   const qrCanvas = h('canvas', { width: 360, height: 360 });
   const link = voteURL(rid);
-  const qrOk = drawQR(qrCanvas, link, 360);
+  const qrMsg = h('div', { class: 'muted hidden' }, '(Không tải được thư viện QR)');
+  drawQR(qrCanvas, link, 360).then(ok => { if (!ok) { qrCanvas.classList.add('hidden'); qrMsg.classList.remove('hidden'); } });
   const ctrl = h('section', { class: 'card' },
     h('div', { class: 'ctrl-grid' },
       h('div', { style: { display: 'flex', flexDirection: 'column', gap: '14px' } },
         h('div', { class: 'row' }, chip, timer, stats),
         h('div', { class: 'row' }, bStart, bStop, bAdd, bLive),
-        h('div', { class: 'row' }, h('label', { class: 'check' }, cQR, 'Hiện mã QR trên màn chiếu'), h('label', { class: 'check' }, cRes, 'Hiện kết quả trên màn chiếu')),
+        preRow,
+        h('div', { class: 'row' }, bRes, h('label', { class: 'check' }, cQR, 'Hiện mã QR trên màn chiếu')),
         h('div', { class: 'row' }, h('button', { class: 'btn', onclick: exportCSV }, '⬇ Xuất kết quả CSV'), bReset,
           h('button', { class: 'btn danger', onclick: deleteRound }, '🗑 Xoá lượt'))),
-      h('div', { class: 'qr-box' }, qrOk ? qrCanvas : h('div', { class: 'muted' }, '(Không tải được thư viện QR)'),
+      h('div', { class: 'qr-box' }, qrCanvas, qrMsg,
         h('div', { class: 'qr-link', text: link }),
         h('div', { class: 'row', style: { justifyContent: 'center' } },
           h('button', { class: 'btn sm', onclick: () => navigator.clipboard?.writeText(link).then(() => toast('Đã sao chép link')) }, 'Sao chép'),
-          qrOk ? h('button', { class: 'btn sm', onclick: () => { const c = h('canvas'); drawQR(c, link, 1200); c.toBlob(b => download(`QR-${(R().title || 'luot').replace(/[^\p{L}\p{N}]+/gu, '-')}.png`, b)); } }, 'Tải QR') : null,
+          h('button', { class: 'btn sm', onclick: async () => { const c = h('canvas'); if (!(await drawQR(c, link, 1200))) return toast('Không tải được thư viện QR'); c.toBlob(b => download(`QR-${(R().title || 'luot').replace(/[^\p{L}\p{N}]+/gu, '-')}.png`, b)); } }, 'Tải QR'),
           h('button', { class: 'btn sm', onclick: () => phonePreview(link) }, '📱 Xem thử')))));
 
   // --- Cài đặt
@@ -817,8 +910,8 @@ function roundView(rid) {
         h('div', { class: 'row', style: { flexWrap: 'nowrap' } }, h('div', { style: { flex: 1, display: 'flex' } }, fTitle), thTitle, bTitleImg, bTitleRm)),
       h('label', { class: 'field' }, 'Số phiếu tối đa mỗi người', fMax),
       h('label', { class: 'field' }, 'Thời gian (phút : giây) — 0 = không giới hạn', h('div', { class: 'row', style: { flexWrap: 'nowrap' } }, fMin, ':', fSec)),
-      h('label', { class: 'field' }, 'Kiểu biểu đồ trên màn chiếu', fLayout),
-      h('label', { class: 'field' }, 'Chỉ hiện Top (0 = tất cả)', fTop)),
+      h('label', { class: 'field' }, 'Kiểu biểu đồ khi đang bầu', fLayout),
+      h('label', { class: 'field' }, 'Bảng xếp hạng khi kết thúc: Top N (0 = tất cả)', fTop)),
     h('div', { style: { marginTop: '18px', paddingTop: '16px', borderTop: '1px solid var(--ui-line)', display: 'flex', gap: '20px', flexWrap: 'wrap', alignItems: 'flex-start' } },
       h('div', { style: { flex: '1 1 260px', display: 'flex', flexDirection: 'column', gap: '14px' } },
         h('b', { style: { fontSize: '14px' } }, 'Kích thước & vị trí tên lượt'),
@@ -929,7 +1022,7 @@ function roundView(rid) {
     { const { x, y } = titleXY(r); sync(fTX, String(x < 0.34 ? 0 : x > 0.66 ? 1 : 0.5)); sync(fTY, Math.round(y * 100));
       if (document.activeElement !== fTY) tyLabel.textContent = Math.round(y * 100) + '%'; }
     if (![fTSize, fTY].includes(document.activeElement)) lpRound = null; drawLayoutPreview();
-    sync(cQR, r.showQR !== false); sync(cRes, r.showResults !== false);
+    sync(cQR, r.showQR !== false);
     bLive.textContent = A.live.roundId === rid ? '📺 Đang trên màn chiếu (gỡ xuống)' : '📺 Đưa lên màn chiếu';
     bLive.className = 'btn' + (A.live.roundId === rid ? ' primary' : '');
     syncOptions(); tick();
@@ -938,6 +1031,13 @@ function roundView(rid) {
     const r = R(); const ph = phaseOf(r);
     chip.className = 'status-chip ' + ph;
     chip.textContent = { draft: 'Chưa bắt đầu', open: 'Đang mở', ended: 'Đã kết thúc' }[ph] || '';
+    { const on = r.showResults !== false, n = r.topN > 0 ? 'Top ' + r.topN : 'tất cả';
+      preRow.classList.toggle('hidden', ph !== 'draft');
+      bPreT.classList.toggle('on', (r.preView || 'tiers') === 'tiers'); bPreW.classList.toggle('on', r.preView === 'wall');
+      bRes.textContent = ph === 'ended' ? (on ? `🏆 Đang hiện bảng xếp hạng (${n}) — bấm để ẩn` : `🏆 Công bố bảng xếp hạng (${n})`)
+        : ph === 'open' ? (on ? '👁 Đang HIỆN kết quả real time — bấm để ẩn' : '🙈 Đang ẨN kết quả real time — bấm để hiện')
+        : (on ? '👁 Khi bắt đầu: HIỆN kết quả real time' : '🙈 Khi bắt đầu: ẨN kết quả real time');
+      bRes.className = 'btn' + (on ? ' primary' : ''); }
     const e = endOf(r);
     timer.textContent = ph === 'open' ? (e ? fmtTime(e - Date.now()) : '∞') : ph === 'draft' ? (r.duration ? fmtTime(r.duration * 1000) : '∞') : '0:00';
     bStart.textContent = ph === 'draft' ? '▶ Bắt đầu' : '▶ Mở lại (tính giờ từ đầu)';
@@ -973,6 +1073,30 @@ function roundView(rid) {
   A.unsub.push(B.watchCol(`rounds/${rid}/ballots`, onBallots));
   syncAll();
   return { onRound: syncAll, tick };
+}
+
+// ---------- Lời chúc & emoji (kiểm duyệt) ----------
+function wallView() {
+  const enable = h('input', { type: 'checkbox', onchange: e => B.setDoc('meta/config', { wallEnabled: e.target.checked }, true) });
+  const stats = h('div', { class: 'muted' });
+  const list = h('div', { class: 'wall-list' });
+  A.main.append(h('section', { class: 'card' }, h('h3', {}, '💬 Lời chúc & emoji của người tham gia'),
+    h('label', { class: 'check' }, enable, 'Cho phép người tham gia gửi lời chúc & thả emoji (hiện ở cuối màn hình điện thoại)'),
+    h('p', { class: 'muted' }, 'Lời chúc hiện ngẫu nhiên trên màn chiếu khi lượt ở chế độ “💬 Lời chúc & emoji” (trước giờ bắt đầu). Emoji bay lên theo thời gian thực. Bạn có thể xoá lời chúc không phù hợp ngay tại đây — màn chiếu sẽ không hiện lại lời chúc đã xoá.'),
+    h('div', { class: 'row', style: { margin: '10px 0' } }, stats, h('div', { class: 'grow' }),
+      h('button', { class: 'btn danger', onclick: async () => { if (confirm('Xoá toàn bộ lời chúc & emoji?')) { await B.deleteCol('wall'); toast('Đã xoá'); } } }, '🗑 Xoá tất cả')),
+    list));
+  A.unsub.push(B.watchLatest('wall', 'at', 300, items => {
+    const texts = items.filter(x => x.type === 'text');
+    const emo = {}; items.filter(x => x.type === 'emoji').forEach(x => Object.entries(x.emojis || {}).forEach(([k, n]) => emo[k] = (emo[k] || 0) + (+n || 0)));
+    stats.textContent = `${texts.length} lời chúc gần nhất · ` + (REACTS.map(([k, e]) => emo[k] ? `${e} ${emo[k]}` : '').filter(Boolean).join('  ') || 'chưa có emoji');
+    list.replaceChildren(...(texts.length ? texts.map(m => h('div', { class: 'wall-item' },
+      h('div', { class: 'tx' }, h('b', {}, (m.name || 'Khách') + ' · ' + new Date(B.ms(m.at) || Date.now()).toLocaleTimeString('vi-VN')), m.text),
+      h('button', { class: 'btn sm danger', onclick: () => B.deleteDoc('wall/' + m.id) }, 'Xoá'))) : [h('div', { class: 'muted' }, 'Chưa có lời chúc nào.')]));
+  }));
+  const onConfig = () => { enable.checked = A.config.wallEnabled !== false; };
+  onConfig();
+  return { onConfig };
 }
 
 // ---------- Thiết lập chung ----------
@@ -1095,34 +1219,29 @@ function presenter() {
   const results = h('div', { class: 'p-results' });
   const qrC = h('canvas'); const qrUrl = h('div', { class: 'q2' });
   const qr = h('aside', { class: 'p-qr' }, qrC, h('div', { class: 'q1' }, 'Quét mã để bình chọn'), qrUrl);
-  const hint = h('div', { class: 'p-hint' }, 'Nhấp chuột hoặc bấm F để toàn màn hình · Esc để về trang quản trị');
+  const hint = h('div', { class: 'p-hint hidden' });
   const pHead = h('div', { class: 'p-head' }, h('div', { class: 'p-titles' }, title, sub));
   const pMeta = h('div', { class: 'p-meta' }, timer, voters);
   const pBody = h('div', { class: 'p-body' }, results, qr);
   const presEl = h('div', { class: 'pres' }, pHead, pMeta, pBody);
+  const flyLayer = h('div', { class: 'fly-layer' });
+  const q1 = qr.querySelector('.q1');
   const relayout = () => layoutStage(presEl, pHead, pMeta, pBody, P.round);
-  $('#app').replaceChildren(presEl, hint);
+  $('#app').replaceChildren(presEl, flyLayer, hint);
   // tự dàn lại khi vùng biểu đồ đổi kích thước (đổi cỡ/vị trí tên lượt, ảnh tiêu đề tải xong, đổi cửa sổ)
   let roT; new ResizeObserver(() => { clearTimeout(roT); roT = setTimeout(() => render(), 120); }).observe(results);
   new ResizeObserver(() => relayout()).observe(pHead); new ResizeObserver(() => relayout()).observe(pMeta);
-  setTimeout(() => hint.style.opacity = 0, 6000);
+  setTimeout(() => hint.style.opacity = 0, 3000);
   const fs = () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); hint.style.opacity = 0; };
   const backToAdmin = () => {
     if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
     if (window.opener && !window.opener.closed) { try { window.opener.focus(); } catch { } window.close(); }
     setTimeout(() => { location.hash = '#admin'; }, 300); // nếu cửa sổ không tự đóng được (mở trực tiếp), chuyển về trang quản trị
   };
-  const bFs = h('button', { onclick: e => { e.stopPropagation(); document.fullscreenElement ? document.exitFullscreen() : fs(); } }, '⛶ Toàn màn hình');
-  const bar = h('div', { class: 'p-bar off' }, bFs,
-    h('button', { onclick: e => { e.stopPropagation(); backToAdmin(); } }, '← Về trang quản trị (Esc)'));
-  document.body.append(bar);
-  let idleT; const wake = () => { bar.classList.remove('off'); document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => { bar.classList.add('off'); document.body.classList.add('idle'); }, 2500); };
-  document.addEventListener('mousemove', wake);
-  document.addEventListener('fullscreenchange', () => {
-    bFs.textContent = document.fullscreenElement ? '⛶ Thoát toàn màn hình' : '⛶ Toàn màn hình';
-    if (!document.fullscreenElement) { wake(); toast('Đã thoát toàn màn hình — bấm Esc lần nữa để về trang quản trị', 3000); }
-  });
-  document.addEventListener('click', e => { if (!bar.contains(e.target)) fs(); });
+  // Màn chiếu không hiện nút nào — mọi điều khiển nằm ở trang quản trị. Chỉ dùng chuột/phím: nhấp hoặc F = toàn màn hình, Esc = về trang quản trị.
+  let idleT; const wake = () => { document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => document.body.classList.add('idle'), 1500); };
+  document.addEventListener('mousemove', wake); wake();
+  document.addEventListener('click', () => fs());
   document.addEventListener('keydown', e => {
     if (e.key === 'f' || e.key === 'F') fs();
     else if (e.key === 'Escape' && !document.fullscreenElement) backToAdmin();
@@ -1136,7 +1255,7 @@ function presenter() {
     P.unsub.forEach(u => u()); P.unsub = []; P.rid = rid; P.round = null; P.ballots = []; els.clear(); results.replaceChildren(); lastMode = '';
     if (rid) {
       qrUrl.textContent = voteURL(rid).replace(/^https?:\/\//, '');
-      qr.dataset.ok = drawQR(qrC, voteURL(rid), 720) ? '1' : '';
+      qr.dataset.ok = ''; drawQR(qrC, voteURL(rid), 720).then(ok => { if (P.rid === rid) { qr.dataset.ok = ok ? '1' : ''; render(); } });
       P.unsub.push(B.watchDoc('rounds/' + rid, d => { P.round = d; render(); }));
       P.unsub.push(B.watchCol(`rounds/${rid}/ballots`, l => { P.ballots = l; render(); }));
     }
@@ -1144,41 +1263,134 @@ function presenter() {
   }
   const els = new Map(); let lastMode = '';
   function setImg(img, id) { if (img.dataset.id === (id || '')) return; img.dataset.id = id || ''; img.removeAttribute('src'); if (id) loadImage(id).then(d => { if (img.dataset.id === id && d) img.src = d; }); }
+  function hero(main, small) {
+    if (lastMode !== 'hero') { lastMode = 'hero'; els.clear(); results.replaceChildren(h('div', { class: 'p-hero' })); }
+    const el = results.firstChild; el.replaceChildren(main, small ? h('small', {}, small) : '');
+  }
+  // ----- Đề cử theo tầng -----
+  function renderTiers(opts) {
+    if (lastMode !== 'tiers') { lastMode = 'tiers'; els.clear(); results.replaceChildren(h('div', { class: 'tiers' })); }
+    const box = results.firstChild; const W = results.clientWidth, H = results.clientHeight;
+    const sig = JSON.stringify([opts.map(o => [o.id, o.name, o.img]), W, H]);
+    if (box.dataset.sig === sig || !W || !H) return; box.dataset.sig = sig;
+    const n = opts.length; if (!n) { box.replaceChildren(); return; }
+    const S = 0.82, SHOW = 0.42, GAP = 0.14;
+    let best = { w: 0 };
+    for (let per = 1; per <= n; per++) {
+      const k = Math.ceil(n / per); let sum = 0; for (let i = 1; i < k; i++) sum += Math.pow(S, i);
+      const w = Math.min(W / (per + (per - 1) * GAP), H / ((16 / 9) * (1 + SHOW * sum)));
+      if (w > best.w) best = { w, per, k };
+    }
+    const { w, k } = best, hc = w * 16 / 9;
+    const rows = Array.from({ length: k }, () => []);
+    opts.forEach((o, i) => rows[Math.min(k - 1, Math.floor(i * k / n))].push(o));
+    rows.reverse(); // sau khi đảo: rows[k-1] là nhóm đề cử đầu tiên → đứng ở hàng trước
+    let sumH = hc; for (let i = 1; i < k; i++) sumH += hc * Math.pow(S, i) * SHOW;
+    const off = (H - sumH) / 2;
+    const cards = []; let top = H - off - hc;
+    for (let i = 0; i < k; i++) { // i = 0: hàng trước
+      const row = rows[k - 1 - i], sc = Math.pow(S, i), cw = w * sc, ch = hc * sc;
+      if (i > 0) top -= ch * SHOW;
+      const total = row.length * cw + (row.length - 1) * cw * GAP; let x = (W - total) / 2;
+      row.forEach((o, j) => {
+        const img = h('img'); setImg(img, o.img);
+        cards.push(h('div', { class: 'tcard', style: { left: x + j * cw * (1 + GAP) + 'px', top: top + 'px', width: cw + 'px', zIndex: 100 - i, filter: i ? `brightness(${Math.pow(0.88, i)})` : '', fontSize: Math.max(10, cw * 0.075) + 'px', animationDelay: (i * 0.15 + j * 0.05) + 's' } },
+          h('div', { class: 'ti' }, img, h('div', { class: 'tn', text: o.name }))));
+      });
+    }
+    box.replaceChildren(...cards);
+  }
+  // ----- Bảng xếp hạng Top N -----
+  function renderBoard(r, t) {
+    const opts = r.options || [];
+    const sorted = opts.map((o, i) => ({ o, i, v: t.counts[o.id] || 0 })).sort((a, b) => b.v - a.v || a.i - b.i);
+    const top = sorted.slice(0, r.topN > 0 ? r.topN : sorted.length);
+    if (lastMode !== 'board') { lastMode = 'board'; els.clear(); results.replaceChildren(h('div', { class: 'lb' })); }
+    const box = results.firstChild; const H = results.clientHeight;
+    const sig = JSON.stringify([top.map(x => [x.o.id, x.v, x.o.name, x.o.img]), H]);
+    if (box.dataset.sig === sig || !H) return; const firstShow = !box.dataset.sig; box.dataset.sig = sig;
+    const N = top.length, gap = H * 0.012, rh = Math.min((H - gap * (N - 1)) / Math.max(N, 1), H * 0.2);
+    box.style.fontSize = Math.max(10, Math.min(rh * 0.24, 30)) + 'px';
+    const max = Math.max(1, ...top.map(x => x.v)), total = t.votes || 0;
+    const medal = ['🥇', '🥈', '🥉'];
+    box.replaceChildren(...top.map((x, rank) => {
+      const img = h('img'); setImg(img, x.o.img); const fill = h('i');
+      const delay = firstShow ? (N - 1 - rank) * 0.6 + (rank === 0 ? 0.6 : 0) : 0;
+      requestAnimationFrame(() => setTimeout(() => fill.style.width = (x.v / max * 100) + '%', delay * 1000 + 150));
+      return h('div', { class: 'lbrow' + (rank === 0 && x.v > 0 ? ' r1' : ''), style: { '--rh': rh + 'px', '--dl': delay + 's' } },
+        h('div', { class: 'rk' }, medal[rank] || '#' + (rank + 1)), h('div', { class: 'im' }, img), h('div', { class: 'nm', text: x.o.name }),
+        h('div', { class: 'bar' }, fill), h('div', { class: 'vv' }, String(x.v), h('small', {}, total ? Math.round(x.v / total * 100) + '%' : '0%')));
+    }));
+    box.querySelectorAll('.lbrow').forEach(el => { const v = el.style.getPropertyValue('--dl'); el.style.animationDelay = v; });
+  }
+  // ----- Lời chúc & emoji -----
+  const WL = { pool: [], queue: [], active: [] };
+  B.watchLatest('wall', 'at', 80, (list, added, first) => {
+    const live = new Set(list.map(m => m.id));
+    WL.pool = list.filter(m => m.type === 'text');
+    WL.queue = WL.queue.filter(m => live.has(m.id));
+    WL.active.filter(a => !live.has(a.id)).forEach(a => removeWish(a)); // đã bị quản trị xoá
+    if (first) return;
+    added.forEach(m => { if (m.type === 'text') WL.queue.push(m); else if (m.type === 'emoji') flyEmojis(m.emojis); });
+  });
+  function renderWall() {
+    if (lastMode !== 'wall') { lastMode = 'wall'; els.clear(); WL.active = [];
+      results.replaceChildren(h('div', { class: 'wall' }, h('div', { class: 'wall-empty' }, '💬 Quét mã QR để gửi lời chúc', h('br'), '& thả cảm xúc lên màn hình!'))); }
+    wallTick();
+  }
+  function removeWish(a) { a.el.classList.add('out'); setTimeout(() => a.el.remove(), 650); WL.active = WL.active.filter(x => x !== a); }
+  function wallTick() {
+    if (lastMode !== 'wall') return; const box = results.firstChild; if (!box) return;
+    box.firstChild.classList.toggle('hidden', WL.pool.length > 0 || WL.active.length > 0);
+    const COLS = 4, ROWS = 3, MAX = 7;
+    if (WL.active.length >= MAX) return;
+    let m = WL.queue.shift();
+    if (!m && WL.pool.length) { const cand = WL.pool.filter(p => !WL.active.some(a => a.id === p.id)); m = cand[Math.floor(Math.random() * cand.length)]; }
+    if (!m || WL.active.some(a => a.id === m.id)) return;
+    const used = new Set(WL.active.map(a => a.slot)); const free = []; for (let i = 0; i < COLS * ROWS; i++) if (!used.has(i)) free.push(i);
+    const slot = free[Math.floor(Math.random() * free.length)]; const c = slot % COLS, rr = Math.floor(slot / COLS);
+    const el = h('div', { class: 'wish', style: { left: ((c + 0.05 + Math.random() * 0.2) / COLS * 100) + '%', top: ((rr + 0.05 + Math.random() * 0.25) / ROWS * 100) + '%', '--r': (Math.random() * 8 - 4).toFixed(1) + 'deg' } },
+      h('b', {}, m.name || 'Khách mời'), m.text);
+    box.append(el); const a = { id: m.id, el, slot }; WL.active.push(a);
+    setTimeout(() => { if (WL.active.includes(a)) removeWish(a); }, 7500);
+  }
+  setInterval(wallTick, 1300);
+  function flyEmojis(map) {
+    if (lastMode !== 'wall') return;
+    let budget = 28;
+    for (const [k, n0] of Object.entries(map || {})) {
+      const e = REACT_MAP[k]; if (!e) continue;
+      for (let i = 0; i < Math.min(+n0 || 0, 12) && budget > 0; i++, budget--) {
+        const f = h('div', { class: 'fly', style: { left: (4 + Math.random() * 92) + '%', '--sx': (Math.random() * 12 - 6).toFixed(1) + 'vw', '--d': (3.2 + Math.random() * 1.6).toFixed(2) + 's', animationDelay: (Math.random() * 1.2).toFixed(2) + 's' } }, e);
+        flyLayer.append(f); setTimeout(() => f.remove(), 7000);
+      }
+    }
+  }
   function render() {
     const r = P.round, ph = phaseOf(r);
     if (!r) {
       applyTitleLayout(presEl, null); setTitle(title, null); sub.replaceChildren(); relayout(); timer.textContent = ''; voters.textContent = ''; qr.classList.add('hidden');
-      if (lastMode !== 'hero') { lastMode = 'hero'; els.clear(); results.replaceChildren(h('div', { class: 'p-hero' })); }
-      results.firstChild.textContent = P.config.eventName; return;
+      hero(P.config.eventName); return;
     }
     applyTitleLayout(presEl, r); setTitle(title, r);
+    const wallMode = ph === 'draft' && r.preView === 'wall';
     const badge = { draft: ['draft', 'Sắp bắt đầu'], open: ['', 'Đang bình chọn'], ended: ['ended', 'Đã kết thúc bình chọn'] }[ph];
     const lim = (r.maxVotes || 1) > 1 ? `Mỗi người ${r.maxVotes} phiếu` : 'Mỗi người 1 phiếu';
-    sub.replaceChildren(h('span', { class: 'p-badge ' + badge[0] }, badge[1]), h('span', {}, lim + ' · Chạm 2 lần vào ảnh để bầu'));
+    sub.replaceChildren(h('span', { class: 'p-badge ' + badge[0] }, badge[1]), h('span', {}, wallMode ? '💬 Gửi lời chúc & thả cảm xúc từ điện thoại' : lim + ' · Chạm 2 lần vào ảnh để bầu'));
+    q1.textContent = wallMode ? 'Quét mã để gửi lời chúc' : 'Quét mã để bình chọn';
     qr.classList.toggle('hidden', r.showQR === false || !qr.dataset.ok);
     const t = tally(r, P.ballots);
     voters.textContent = `${t.voters} người đã bầu · ${t.votes} phiếu`;
     tick(); relayout();
     const opts = r.options || [];
-    const show = r.showResults !== false;
-    if (!show) {
-      if (lastMode !== 'thumbs') { lastMode = 'thumbs'; els.clear(); results.replaceChildren(h('div', { class: 'thumbs' })); }
-      const box = results.firstChild; const n = Math.max(1, opts.length);
-      const rect = results.getBoundingClientRect();
-      const sig = JSON.stringify([opts, Math.round(rect.width), Math.round(rect.height)]);
-      if (box.dataset.sig === sig) return; box.dataset.sig = sig;
-      // chọn kích thước thẻ vừa khung
-      let best = 40; for (let cols = 1; cols <= n; cols++) { const rows = Math.ceil(n / cols); const w = Math.min((rect.width - (cols - 1) * 20) / cols, ((rect.height - (rows - 1) * 16) / rows - 30) * 9 / 16); if (w > best) best = w; }
-      box.replaceChildren(...opts.map(o => { const img = h('img'); setImg(img, o.img); return h('div', { class: 'thumb-card', style: { width: best + 'px' } }, h('div', { class: 'ti', style: { width: best + 'px' } }, img), h('div', { class: 'tn', text: o.name })); }));
-      return;
-    }
+    if (ph === 'draft') return wallMode ? renderWall() : renderTiers(opts);
+    if (ph === 'ended') return r.showResults !== false ? renderBoard(r, t) : hero('🏁 Đã kết thúc bình chọn', 'Kết quả sẽ được công bố ngay sau đây…');
+    if (r.showResults === false) return renderTiers(opts);
     let items = opts.map((o, i) => ({ o, i, v: t.counts[o.id] || 0 }));
-    const sorted = [...items].sort((a, b) => b.v - a.v || a.i - b.i);
-    if (r.topN > 0) { const keep = new Set(sorted.slice(0, r.topN).map(x => x.o.id)); items = items.filter(x => keep.has(x.o.id)); }
     const mode = r.layout === 'columns' || r.layout === 'bars' ? r.layout : (items.length <= 10 ? 'columns' : 'bars');
     const max = Math.max(0, ...items.map(x => x.v)); const total = t.votes || 0;
     const pct = v => total ? Math.round(v / total * 100) + '%' : '0%';
-    const win = x => ph === 'ended' && max > 0 && x.v === max;
+    const win = x => false;
     if (lastMode !== mode) { lastMode = mode; els.clear(); results.replaceChildren(h('div', { class: mode === 'columns' ? 'cols' : 'bars' })); }
     const box = results.firstChild; const seen = new Set();
     if (mode === 'columns') {
@@ -1210,7 +1422,7 @@ function presenter() {
   function tick() {
     const r = P.round; if (!r) return; const ph = phaseOf(r); const e = endOf(r);
     if (ph === 'open' && e) { const left = e - Date.now(); timer.textContent = fmtTime(left); timer.classList.toggle('warn', left < 10000); }
-    else { timer.textContent = ph === 'ended' ? 'Kết thúc' : (ph === 'draft' && r.duration ? fmtTime(r.duration * 1000) : ''); timer.classList.remove('warn'); }
+    else { timer.textContent = ph === 'draft' && r.duration ? fmtTime(r.duration * 1000) : ''; timer.classList.remove('warn'); }
     if (ph !== lastPh) { lastPh = ph; if (P.round) setTimeout(render, 0); }
   }
   setInterval(tick, 250);
@@ -1231,7 +1443,9 @@ function votePage(rid) {
 }
 async function voter(rid, uid) {
   const V = { config: null, round: undefined, ballot: null, key: null, uidOwner: uid, name: localStorage.getItem('vt-name') || '' };
-  B.watchDoc('meta/theme', d => applyTheme(d, true));
+  B.watchDoc('meta/theme', d => applyTheme(d, true, 2500));
+  // tải trước lượt bình chọn + 2 ảnh đầu song song với cấu hình
+  B.getDoc('rounds/' + rid).then(r => (r?.options || []).slice(0, 2).forEach(o => loadImage(o.img))).catch(() => {});
   const cfg = { ...DEF_CONFIG, ...((await B.getDoc('meta/config').catch(() => null)) || {}) };
   V.config = cfg;
   // --- Nhận diện
@@ -1278,6 +1492,36 @@ function askCode(uid) {
     localStorage.setItem('vt-code', code); return code;
   });
 }
+// Thanh gửi lời chúc + emoji kiểu Facebook (không giới hạn; emoji được gộp mỗi ~1,2 giây để tiết kiệm lượt ghi)
+function makeWallBar(V) {
+  let pending = {}, flushT = null, lastWish = 0;
+  const flush = () => {
+    flushT = null; const em = pending; pending = {};
+    if (!Object.keys(em).length) return;
+    B.setDoc('wall/' + B.newId(), { uid: V.uidOwner, name: (V.name || '').slice(0, 60), type: 'emoji', emojis: em, at: B.TS() }).catch(() => {});
+  };
+  const floatLocal = (btn, e) => {
+    const r = btn.getBoundingClientRect();
+    const f = h('div', { class: 'v-float', style: { left: (r.left + r.width / 2) + 'px', top: (r.top - 10) + 'px', '--dx': (Math.random() * 60 - 30) + 'px' } }, e);
+    document.body.append(f); setTimeout(() => f.remove(), 1400);
+  };
+  const reacts = h('div', { class: 'v-reacts' }, REACTS.map(([k, e]) => h('button', { type: 'button', 'aria-label': k, onclick: ev => {
+    floatLocal(ev.currentTarget, e); navigator.vibrate?.(10);
+    pending[k] = Math.min(50, (pending[k] || 0) + 1); if (!flushT) flushT = setTimeout(flush, 1200);
+  } }, e)));
+  const inp = h('input', { type: 'text', maxlength: 150, placeholder: 'Gửi lời chúc lên màn hình…', enterkeyhint: 'send' });
+  const btn = h('button', { type: 'submit' }, 'Gửi');
+  const form = h('form', { class: 'v-wish', onsubmit: async e => {
+    e.preventDefault(); const text = inp.value.trim().slice(0, 150); if (!text) return;
+    const wait = 4000 - (Date.now() - lastWish); if (wait > 0) return toast(`Vui lòng chờ ${Math.ceil(wait / 1000)} giây rồi gửi tiếp nhé`);
+    btn.disabled = true;
+    try { await B.setDoc('wall/' + B.newId(), { uid: V.uidOwner, name: (V.name || '').slice(0, 60), type: 'text', text, at: B.TS() }); inp.value = ''; inp.blur(); lastWish = Date.now(); toast('Đã gửi lời chúc 💌'); }
+    catch (x) { toast('Chưa gửi được, thử lại nhé (' + (x.code || x.message) + ')'); }
+    btn.disabled = false;
+  } }, inp, btn);
+  window.addEventListener('pagehide', flush);
+  return h('div', { class: 'v-wall' }, reacts, form);
+}
 function startVoting(rid, V) {
   const path = `rounds/${rid}/ballots/${V.key}`;
   const title = h('div', { class: 'v-title' });
@@ -1286,10 +1530,11 @@ function startVoting(rid, V) {
   const track = h('div', { class: 'v-track' });
   const dots = h('div', { class: 'v-dots' }), count = h('div', { class: 'v-count hidden' });
   const unvote = h('button', { class: 'v-unvote hidden', onclick: () => removeVote() }, '↩ Rút lại 1 phiếu cho lựa chọn này');
-  const hint = h('div', { class: 'v-hint' }, '👆👆 Chạm 2 lần vào ảnh để bình chọn · Vuốt trái/phải để xem');
+  const hint = h('div', { class: 'v-hint' }, '👆👆 Chạm 2 lần vào ảnh để bầu · Vuốt để xem');
+  const wallBar = V.config?.wallEnabled !== false ? makeWallBar(V) : null;
   const vEl = h('div', { class: 'v' },
     h('div', { class: 'v-top' }, title, h('div', { class: 'v-pills' }, tPill, vPill)), banner, track,
-    h('div', { class: 'v-foot' }, dots, count, unvote, hint));
+    h('div', { class: 'v-foot' }, dots, count, unvote, hint, wallBar));
   $('#app').replaceChildren(vEl);
   new ResizeObserver(debounce(() => { size(); scrollTo(cur, false); }, 120)).observe(track);
   const cards = new Map(); let cur = 0; let busy = false;
