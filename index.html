@@ -1140,8 +1140,8 @@ function settingsView() {
     h('label', { class: 'field', style: { marginBottom: '16px' } }, 'Tên sự kiện (hiện trên màn chiếu khi chưa chọn lượt)', fEvent),
     h('div', { style: { display: 'flex', flexDirection: 'column', gap: '12px' } },
       idOpt('device', 'Theo thiết bị', 'Không cần nhập gì. Mỗi điện thoại được tính là một người.'),
-      idOpt('name', 'Nhập tên', 'Khách nhập tên trước khi bầu (lưu kèm phiếu, xem được trong file CSV). Vẫn giới hạn theo thiết bị.'),
-      idOpt('code', 'Nhập mã khách (chặt chẽ nhất)', 'Mỗi mã chỉ dùng được trên một điện thoại. Phù hợp khi phát mã/thẻ cho 300 khách.')),
+      idOpt('name', 'Nhập tên (khuyên dùng)', 'Khách nhập tên ở lần vào đầu tiên; tên hiện kèm lời chúc và lưu kèm phiếu (xem trong file CSV). Mỗi điện thoại bầu được 1 lần cho mỗi lượt.'),
+      idOpt('code', 'Nhập mã khách + tên (chặt chẽ nhất)', 'Mỗi mã chỉ dùng được trên một điện thoại, kể cả khi khách đổi trình duyệt hay ẩn danh. Phù hợp khi phát mã/thẻ cho 300 khách.')),
     codePanel);
 
   // Giao diện
@@ -1454,6 +1454,7 @@ async function voter(rid, uid) {
     if (code) { const d = await B.getDoc('guestCodes/' + code).catch(() => null); if (!d || d.claimedBy !== uid) code = null; }
     if (!code) code = await askCode(uid);
     V.key = code;
+    if (!V.name) V.name = await askName(); // tên hiển thị kèm lời chúc & trong file kết quả
   } else {
     V.key = uid;
     if (cfg.identity === 'name' && !V.name) V.name = await askName();
@@ -1470,7 +1471,7 @@ function formScreen(titleText, desc, fields, btnText, onSubmit) {
 }
 function askName() {
   const inp = h('input', { type: 'text', placeholder: 'Họ và tên', maxlength: 60, autocomplete: 'name' });
-  return formScreen('Chào bạn 👋', 'Nhập tên của bạn để bắt đầu bình chọn.', [inp], 'Tiếp tục', async () => {
+  return formScreen('Chào bạn 👋', 'Nhập tên của bạn để bắt đầu bình chọn và gửi lời chúc lên màn hình.', [inp], 'Tiếp tục', async () => {
     const n = inp.value.trim().slice(0, 60); if (n.length < 2) throw new Error('Vui lòng nhập tên của bạn'); localStorage.setItem('vt-name', n); return n;
   });
 }
