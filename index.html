@@ -209,6 +209,17 @@ body.voter-body{overflow:hidden;overscroll-behavior:none;position:fixed;inset:0;
 .burst svg{width:100%;height:100%;filter:drop-shadow(0 6px 18px #0008)}
 @keyframes burst{0%{transform:scale(.2);opacity:0}15%{transform:scale(1.15);opacity:1}30%{transform:scale(.95)}45%{transform:scale(1)}100%{transform:scale(1.1) translateY(-60px);opacity:0}}
 .v-foot{padding:8px 16px 14px;display:flex;flex-direction:column;align-items:center;gap:9px}
+.v-res{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:4px 12px}
+.v-res .row2{display:flex;align-items:flex-end;justify-content:center;gap:12px}
+.v-rc{display:flex;flex-direction:column;align-items:center;gap:5px;opacity:0;transform:translateY(40px) scale(.6)}
+.v-rc.in{animation:vResIn .75s cubic-bezier(.2,1.4,.4,1) forwards}
+@keyframes vResIn{to{opacity:1;transform:none}}
+.v-rc .im{position:relative;width:var(--w);aspect-ratio:9/16;border-radius:14px;overflow:hidden;background:#0006 center/cover no-repeat;box-shadow:0 10px 30px #0008}
+.v-rc.r1 .im{box-shadow:0 0 0 3px var(--accent),0 0 34px var(--accent)}
+.v-rc .md{position:absolute;top:6px;left:6px;font-size:calc(var(--w)*.17);line-height:1;filter:drop-shadow(0 2px 4px #0009)}
+.v-rc .nm{max-width:calc(var(--w) + 30px);text-align:center;font-weight:700;font-size:.9em;line-height:1.2}
+.v-rc.r1 .nm{font-size:1.05em}
+.v-res .cap{font-weight:800;letter-spacing:.04em;text-transform:uppercase;font-size:.8em;opacity:.85}
 .v-dots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;min-height:8px}
 .v-dots i{width:7px;height:7px;border-radius:50%;background:#fff6;transition:.2s}
 .v-dots i.on{background:#fff;width:20px;border-radius:99px}
@@ -1134,9 +1145,25 @@ function roundView(rid) {
     bStart.disabled = ph === 'open'; bStop.disabled = ph !== 'open';
     bAdd.disabled = ph === 'open' && !(r.duration > 0);
     if (A._lastPh !== ph) { A._lastPh = ph; renderSide(); }
+    if (A._ballotsLoaded) pubReveal();
+  }
+  // Công bố Top 3 cho điện thoại khách: chỉ ghi khi lượt đã kết thúc và đang bật hiện kết quả
+  let revKey = null;
+  function pubReveal() {
+    const r = R(); if (!r.options) return;
+    let want = null;
+    if (phaseOf(r) === 'ended' && r.showResults !== false) {
+      const t = tally(r, A.ballots, bonus);
+      const top = [...r.options].map((o, i) => ({ id: o.id, v: t.counts[o.id] || 0, i })).filter(x => x.v > 0).sort((a, b) => b.v - a.v || a.i - b.i).slice(0, 3);
+      let rank = 0; want = top.map((x, k) => { if (k === 0 || x.v < top[k - 1].v) rank = k + 1; return { id: x.id, rank }; });
+      if (!want.length) want = null;
+    }
+    const k = JSON.stringify(want), cur = JSON.stringify(r.reveal || null);
+    if (k === cur || k === revKey) return; revKey = k;
+    upd({ reveal: want });
   }
   function onBallots(list) {
-    A.ballots = list; const t = tally(R(), list, bonus); counts = t.counts;
+    A.ballots = list; const t = tally(R(), list, bonus); counts = t.counts; if (A._ballotsLoaded) pubReveal();
     stats.textContent = `${t.voters} người đã bầu · ${t.votes} phiếu`;
     for (const [id, c] of cards) c.cnt.textContent = cntLabel(id, t);
   }
@@ -1161,7 +1188,7 @@ function roundView(rid) {
     if (A.live.roundId === rid) await B.setDoc('meta/live', { roundId: null }, true);
     await B.deleteDoc('rounds/' + rid);
   }
-  A.unsub.push(B.watchCol(`rounds/${rid}/ballots`, onBallots));
+  A.unsub.push(B.watchCol(`rounds/${rid}/ballots`, l => { A._ballotsLoaded = true; onBallots(l); }));
   A.unsub.push(B.watchDoc(`rounds/${rid}/private/bonus`, d => { bonus = (d && d.opts) || {}; onBallots(A.ballots); for (const [id, c] of cards) if (c.bonusIn && document.activeElement !== c.bonusIn) c.bonusIn.value = bonus[id] || ''; }));
   syncAll();
   return { onRound: syncAll, tick, onTheme: syncAll, onConfig: syncAll };
@@ -1750,8 +1777,37 @@ function startVoting(rid, V) {
   const vEl = h('div', { class: 'v' },
     h('div', { class: 'v-top' }, title, h('div', { class: 'v-pills' }, tPill, vPill)), banner, track,
     h('div', { class: 'v-foot' }, dots, count, unvote, hint, wallBar));
+  const resEl = h('div', { class: 'v-res hidden' });
+  track.after(resEl);
   $('#app').replaceChildren(vEl);
   new ResizeObserver(debounce(() => { size(); scrollTo(cur, false); }, 120)).observe(track);
+  // Màn công bố Top 3: hiện lần lượt hạng 3 → 2 → 1; Top 1 lớn ở trên, Top 2 (75%) & Top 3 (55%) ở hàng dưới
+  let resKey = '', resTimers = [];
+  function renderReveal() {
+    const r = V.round; const rv = (r && phaseOf(r) === 'ended' && r.showResults !== false && Array.isArray(r.reveal)) ? r.reveal : null;
+    const key = rv ? JSON.stringify(rv) : '';
+    const on = !!rv;
+    resEl.classList.toggle('hidden', !on);
+    [track, dots, count, unvote, hint, banner].forEach(x => x.style.display = on ? 'none' : '');
+    if (key === resKey) return; resKey = key; resTimers.forEach(clearTimeout); resTimers = []; resEl.replaceChildren();
+    if (!on) { requestAnimationFrame(size); return; }
+    const byId = Object.fromEntries((r.options || []).map(o => [o.id, o]));
+    const items = rv.map((x, k) => ({ ...x, pos: k, o: byId[x.id] })).filter(x => x.o);
+    const vw = window.innerWidth, vh = resEl.clientHeight || (window.innerHeight * 0.62);
+    const w1 = Math.max(90, Math.min(vw * 0.6, (vh - 120) / ((16 / 9) * (items.length > 1 ? 1.75 : 1)), 300));
+    const scale = [1, 0.75, 0.55];
+    const medal = ['🥇', '🥈', '🥉'];
+    const card = it => {
+      const im = h('div', { class: 'im' }, h('span', { class: 'md' }, medal[it.rank - 1] || '🏅'));
+      if (it.o.img) loadImage(it.o.img).then(d => { if (d) im.style.backgroundImage = `url("${d}")`; });
+      const el = h('div', { class: 'v-rc r' + (it.pos + 1), style: { '--w': Math.round(w1 * scale[it.pos]) + 'px' } }, im, h('div', { class: 'nm' }, it.o.name || ''));
+      return el;
+    };
+    const els = items.map(card);
+    resEl.append(h('div', { class: 'cap' }, '🏆 Kết quả bình chọn'), els[0] || '', els.length > 1 ? h('div', { class: 'row2' }, ...els.slice(1)) : '');
+    // hiện từ dưới lên: hạng thấp nhất trước, Top 1 sau cùng
+    [...els].reverse().forEach((el, k) => resTimers.push(setTimeout(() => { el.classList.add('in'); navigator.vibrate?.(k === els.length - 1 ? [40, 60, 40] : 20); }, 500 + k * 1300)));
+  }
   const cards = new Map(); let cur = 0; let busy = false;
 
   function size() {
@@ -1860,7 +1916,7 @@ function startVoting(rid, V) {
     });
     for (const [id, c] of cards) if (!seen.has(id)) { c.el.remove(); cards.delete(id); }
     if (cur >= opts.length) cur = Math.max(0, opts.length - 1);
-    preload(); tick(); updateFoot();
+    preload(); tick(); updateFoot(); renderReveal();
   }
   let lastPh = null;
   function tick() {
@@ -1876,7 +1932,7 @@ function startVoting(rid, V) {
       hint.classList.toggle('hidden', ph === 'ended');
       if (ph === 'open' && V._seenOpen === false) { toast('Bình chọn đã mở! Chạm 2 lần vào ảnh để bầu'); navigator.vibrate?.([30, 60, 30]); }
       V._seenOpen = ph === 'open';
-      requestAnimationFrame(size); updateFoot();
+      requestAnimationFrame(size); updateFoot(); renderReveal();
     }
   }
   B.watchDoc('rounds/' + rid, d => { V.round = d; V.applyEff(); wallBar.classList.toggle('hidden', !effWall(V.config, d)); render(); });
