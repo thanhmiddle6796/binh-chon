@@ -1512,11 +1512,13 @@ function presenter(fixedRid) {
     const medal = ['🥇', '🥈', '🥉'];
     const base = m ? 0.5 + m * 0.12 : 0;
     const delayOf = rank => rank >= 3 ? (rank - 3) * 0.12 : rank === 2 ? base : rank === 1 ? base + 0.8 : base + 1.8;
-    const card = (x, rank, hImg) => {
+    // đồng hạng: cùng số phiếu → cùng thứ hạng & huy chương
+    const rankOf = i => { let k = i; while (k > 0 && top[k - 1].v === top[i].v) k--; return k; };
+    const card = (x, rank, hImg) => { const shown = rankOf(rank);
       const w = hImg * 9 / 16, img = h('img'); setImg(img, x.o.img);
       const fs = Math.max(H * 0.026, w * 0.11), podW = Math.max(w, fs * 7.5); // khung nhãn rộng hơn ảnh nhỏ để tên không bị xuống dòng
-      return h('div', { class: 'pod' + (rank === 0 ? ' p1' : ''), style: { width: podW + 'px', fontSize: fs + 'px', animationDelay: delayOf(rank) + 's', margin: `0 ${gx / 2}px` } },
-        h('div', { class: 'pi', style: { width: w + 'px' } }, img, h('div', { class: 'md' + (rank < 3 ? '' : ' n') }, medal[rank] || '#' + (rank + 1))),
+      return h('div', { class: 'pod' + (shown === 0 && x.v > 0 ? ' p1' : ''), style: { width: podW + 'px', fontSize: fs + 'px', animationDelay: delayOf(rank) + 's', margin: `0 ${gx / 2}px` } },
+        h('div', { class: 'pi', style: { width: w + 'px' } }, img, h('div', { class: 'md' + (shown < 3 ? '' : ' n') }, medal[shown] || '#' + (shown + 1))),
         h('div', { class: 'pn', text: x.o.name }),
         h('div', { class: 'pvv' }, `${x.v} phiếu · ${total ? Math.round(x.v / total * 100) : 0}%`));
     };
@@ -1715,7 +1717,7 @@ function makeWallBar(V) {
   };
   const reacts = h('div', { class: 'v-reacts' }, REACTS.map(([k, e]) => h('button', { type: 'button', 'aria-label': k, onclick: ev => {
     floatLocal(ev.currentTarget, e); navigator.vibrate?.(10);
-    pending[k] = Math.min(50, (pending[k] || 0) + 1); if (!flushT) flushT = setTimeout(flush, 1200);
+    pending[k] = Math.min(50, (pending[k] || 0) + 1); if (!flushT) flushT = setTimeout(flush, 2500);
   } }, e)));
   const inp = h('input', { type: 'text', maxlength: 150, placeholder: 'Gửi lời chúc lên màn hình…', enterkeyhint: 'send' });
   const btn = h('button', { type: 'submit' }, 'Gửi');
