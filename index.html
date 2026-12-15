@@ -760,7 +760,9 @@ function loginView(note) {
 // Xem thử trang bình chọn trong khung điện thoại ngay trên trang quản trị (Esc để đóng)
 function phonePreview(url) {
   const H = Math.min(800, window.innerHeight - 110), W = Math.round(H * 390 / 844);
-  const ifr = h('iframe', { src: url, title: 'Xem thử trên điện thoại', style: { width: W + 'px', height: H + 'px' } });
+  // luôn tải bản mới nhất của trang (tránh trình duyệt dùng bản cũ đã lưu)
+  const fresh = url.replace(/^([^#?]*)(\?[^#]*)?(#.*)?$/, (m, a, q, hs) => a + (q ? q + '&' : '?') + 'pv=' + Date.now() + (hs || ''));
+  const ifr = h('iframe', { src: fresh, title: 'Xem thử trên điện thoại', style: { width: W + 'px', height: H + 'px' } });
   const close = () => { m.remove(); document.removeEventListener('keydown', key); };
   const key = e => { if (e.key === 'Escape') close(); };
   const m = h('div', { class: 'phone-modal', onclick: e => { if (e.target === m) close(); } },
@@ -1802,7 +1804,7 @@ function startVoting(rid, V) {
     const key = rv ? JSON.stringify(rv) : '';
     const on = !!rv;
     resEl.classList.toggle('hidden', !on);
-    [track, dots, count, unvote, hint, banner].forEach(x => x.style.display = on ? 'none' : '');
+    [track, dots, count, unvote, hint, banner, vPill, tPill].forEach(x => x.style.display = on ? 'none' : '');
     if (key === resKey) return; resKey = key; resTimers.forEach(clearTimeout); resTimers = []; resEl.replaceChildren();
     if (!on) { requestAnimationFrame(size); return; }
     const byId = Object.fromEntries((r.options || []).map(o => [o.id, o]));
@@ -1812,7 +1814,7 @@ function startVoting(rid, V) {
     const fit = () => {
       const vw = window.innerWidth, avail = resEl.clientHeight || window.innerHeight * 0.6;
       const two = items.length > 1;
-      const reserve = 22 + 12 + 22 + 8 + (two ? 12 + 36 + 8 : 0) + 10;
+      const reserve = 22 + 8 + (two ? 12 + 36 + 8 : 0) + 14;
       const byH = (avail - reserve) / ((16 / 9) * (two ? 1.75 : 1));
       const byW = two ? (vw - 24 - 16 - 2 * 24) / 1.3 : vw * 0.6;
       return Math.max(70, Math.min(byH, byW, vw * 0.52, 280));
@@ -1827,7 +1829,7 @@ function startVoting(rid, V) {
     };
     const els = items.map(card);
     resEl._fit = () => { w1 = fit(); els.forEach((el, k) => el.style.setProperty('--w', Math.round(w1 * scale[k]) + 'px')); };
-    resEl.append(h('div', { class: 'cap' }, '🏆 Kết quả bình chọn'), els[0] || '', els.length > 1 ? h('div', { class: 'row2' }, ...els.slice(1)) : '');
+    resEl.append(els[0] || '', els.length > 1 ? h('div', { class: 'row2' }, ...els.slice(1)) : '');
     // hiện từ dưới lên: hạng thấp nhất trước, Top 1 sau cùng
     [...els].reverse().forEach((el, k) => resTimers.push(setTimeout(() => { el.classList.add('in'); navigator.vibrate?.(k === els.length - 1 ? [40, 60, 40] : 20); }, 500 + k * 1300)));
   }
