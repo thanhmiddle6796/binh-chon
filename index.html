@@ -86,6 +86,8 @@ body.admin-body #bg{display:none}
 .opt-img .cnt{position:absolute;top:6px;right:6px;background:#000b;color:#fff;font-weight:800;border-radius:8px;padding:3px 8px;font-size:13px}
 .opt input{width:100%;background:var(--ui-bg);border:1px solid var(--ui-line);color:var(--ui-text);border-radius:8px;padding:7px 9px;font-size:13px}
 .opt-actions{display:flex;justify-content:space-between}
+.opt-bonus{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ui-muted,#9a94ad);white-space:nowrap}
+.opt .opt-bonus input{flex:1;min-width:0;width:auto;padding:5px 7px;text-align:right}
 .opt-actions button{background:none;border:none;color:var(--ui-muted);padding:4px 6px;border-radius:6px;font-size:14px}
 .opt-actions button:hover{background:var(--ui-bg);color:var(--ui-text)}
 .add-tile{border:2px dashed var(--ui-line);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:200px;color:var(--ui-muted);padding:10px}
@@ -351,7 +353,12 @@ if (hasFirebase) {
   const app = FA.initializeApp(CFG.firebase);
   const auth = FU.getAuth(app);
   let db;
-  try { db = FS.initializeFirestore(app, { experimentalAutoDetectLongPolling: true, localCache: FS.persistentLocalCache({ tabManager: FS.persistentMultipleTabManager() }) }); }
+  // Bộ nhớ đệm IndexedDB dùng chung giữa các tab chỉ bật cho trang quản trị / co-host.
+  // Trang bình chọn & màn chiếu dùng bộ nhớ tạm riêng, để không bị kẹt khi mở cùng trình duyệt với trang quản trị (ví dụ khung "Xem thử").
+  const persist = /^#(admin|cohost\/)/.test(location.hash) || !location.hash;
+  try { db = FS.initializeFirestore(app, persist
+    ? { experimentalAutoDetectLongPolling: true, localCache: FS.persistentLocalCache({ tabManager: FS.persistentMultipleTabManager() }) }
+    : { experimentalAutoDetectLongPolling: true, localCache: FS.memoryLocalCache() }); }
   catch (e) { db = FS.initializeFirestore(app, { experimentalAutoDetectLongPolling: true }); }
   const dref = p => FS.doc(db, p);
   const snapData = s => s.exists() ? s.data({ serverTimestamps: 'estimate' }) : null;
@@ -518,14 +525,16 @@ function phaseOf(r, now = Date.now()) {
   return r.status === 'closed' ? 'ended' : 'draft';
 }
 const voteURL = rid => location.origin + location.pathname + '#v/' + rid;
-function tally(r, ballots) {
-  const counts = {}; (r?.options || []).forEach(o => counts[o.id] = 0);
+function tally(r, ballots, bonus) {
+  const counts = {}, guest = {}, extra = {}; (r?.options || []).forEach(o => { counts[o.id] = 0; guest[o.id] = 0; extra[o.id] = 0; });
   let voters = 0, votes = 0;
   for (const b of ballots || []) {
     if (!(b.total > 0)) continue; voters++;
-    for (const [oid, n] of Object.entries(b.picks || {})) if (oid in counts && n > 0) { counts[oid] += n; votes += n; }
+    for (const [oid, n] of Object.entries(b.picks || {})) if (oid in counts && n > 0) { counts[oid] += n; guest[oid] += n; votes += n; }
   }
-  return { counts, voters, votes };
+  // Phiếu cơ cấu của quản trị: gộp chung vào tổng, không tính thêm người bầu
+  for (const [oid, n] of Object.entries(bonus || {})) { const v = Math.round(+n || 0); if (oid in counts && v > 0) { counts[oid] += v; extra[oid] = v; votes += v; } }
+  return { counts, voters, votes, guest, extra };
 }
 let qrLibP = null;
 function loadQRLib() {
@@ -784,7 +793,7 @@ function adminApp(user) {
   const side = h('aside', { class: 'side' }); const main = h('main', { class: 'main' });
   app.append(
     h('header', { class: 'topbar' },
-      h('div', { class: 'brand' }, '🗳️ ', h('span', { class: 'ev-name' }, A.config.eventName)),
+      h('div', { class: 'brand' }, '🗳️ ', h('span', { class: 'ev-name' }, 'Bình chọn trực tiếp')),
       h('div', { class: 'grow' }),
       B.demo ? h('span', { class: 'demo-tag', title: 'Chưa kết nối Firebase: dữ liệu chỉ nằm trên trình duyệt này' }, 'CHẾ ĐỘ DÙNG THỬ') : null,
       h('button', { class: 'btn primary', onclick: openPresenter }, '🖥️ Mở màn trình chiếu'),
@@ -792,13 +801,25 @@ function adminApp(user) {
     h('div', { class: 'layout' }, side, main));
   A.side = side; A.main = main;
 
-  B.watchDoc('meta/config', d => { A.config = { ...DEF_CONFIG, ...(d || {}) }; $('.ev-name').textContent = A.config.eventName; A.view?.onConfig?.(); });
-  B.watchDoc('meta/theme', d => { A.theme = { ...DEF_THEME, ...(d || {}) }; applyTheme(A.theme); A.view?.onTheme?.(); });
+  // Thiết lập chung cũ: chỉ dùng một lần để chép vào các lượt tạo trước bản này (mỗi lượt giờ tự giữ thiết lập riêng)
+  const got = {}; let migrated = false;
+  const migrate = () => {
+    if (migrated || !got.c || !got.t || !got.r) return; migrated = true;
+    for (const r of Object.values(A.rounds)) {
+      const d = {};
+      if (!r.theme) d.theme = effTheme(A.theme, r);
+      if (!r.identity) d.identity = effIdentity(A.config, r);
+      if (typeof r.wallEnabled !== 'boolean') d.wallEnabled = effWall(A.config, r);
+      if (Object.keys(d).length) B.updateDoc('rounds/' + r.id, d).catch(() => {});
+    }
+  };
+  B.watchDoc('meta/config', d => { A.config = { ...DEF_CONFIG, ...(d || {}) }; got.c = 1; migrate(); A.view?.onConfig?.(); });
+  B.watchDoc('meta/theme', d => { A.theme = { ...DEF_THEME, ...(d || {}) }; got.t = 1; migrate(); applyTheme(A.theme); A.view?.onTheme?.(); });
   B.watchDoc('meta/live', d => { A.live = d || {}; renderSide(); A.view?.onRound?.(); });
   B.watchCol('rounds', list => {
-    A.rounds = Object.fromEntries(list.map(r => [r.id, r])); renderSide();
+    A.rounds = Object.fromEntries(list.map(r => [r.id, r])); renderSide(); got.r = 1; migrate();
     if (!A.loaded) { A.loaded = true; const f = sortedRounds()[0]; select(f ? f.id : null); return; }
-    if (A.sel && A.sel !== 'settings' && A.sel !== 'wall' && !A.rounds[A.sel]) select(sortedRounds()[0]?.id || null);
+    if (A.sel && A.sel !== 'wall' && !A.rounds[A.sel]) select(sortedRounds()[0]?.id || null);
     else A.view?.onRound?.();
   });
   setInterval(() => A.view?.tick?.(), 250);
@@ -815,21 +836,24 @@ function renderSide() {
       A.live.roundId === r.id ? h('span', { class: 'live-tag' }, 'TRÊN MÀN') : null));
   }
   s.append(h('button', { class: 'btn', style: { marginTop: '6px' }, onclick: createRound }, '+ Thêm lượt bình chọn'));
-  s.append(h('h4', {}, 'Thiết lập'));
-  s.append(h('button', { class: 'side-item' + (A.sel === 'settings' ? ' sel' : ''), onclick: () => select('settings') }, '⚙️', h('span', { class: 't' }, 'Thiết lập chung')));
 }
 
 async function createRound() {
   const id = B.newId(); const n = Object.keys(A.rounds).length + 1;
-  await B.setDoc('rounds/' + id, { title: 'Lượt bình chọn ' + n, maxVotes: 1, allowStack: true, duration: 60, status: 'draft', openedAt: null, layout: 'auto', topN: 3, preView: 'tiers', showQR: true, showResults: true, options: [], createdAt: B.TS() });
+  // Lượt mới sao chép thiết lập của lượt gần nhất (giao diện, nhận diện khách, lời chúc, số phiếu, thời gian, Top N, bố cục tên lượt)
+  const last = sortedRounds().slice(-1)[0];
+  const base = { maxVotes: 1, duration: 60, layout: 'auto', topN: 3, showQR: true, showResults: true };
+  const copy = {};
+  if (last) for (const k of ['maxVotes', 'duration', 'layout', 'topN', 'showQR', 'showResults', 'titleSize', 'titleX', 'titleY']) if (last[k] !== undefined) copy[k] = last[k];
+  await B.setDoc('rounds/' + id, { ...base, ...copy, title: 'Lượt bình chọn ' + n, allowStack: true, status: 'draft', openedAt: null, preView: 'tiers', options: [],
+    theme: effTheme(A.theme, last), identity: effIdentity(A.config, last), wallEnabled: effWall(A.config, last), createdAt: B.TS() });
   select(id);
 }
 
 function select(id) {
   A.unsub.forEach(u => u()); A.unsub = []; A.view = null; A.sel = id; A.ballots = [];
   renderSide(); A.main.replaceChildren();
-  if (id === 'settings') A.view = settingsView();
-  else if (id === 'wall') A.view = wallView();
+  if (id === 'wall') A.view = wallView();
   else if (id) A.view = roundView(id);
   else A.main.append(h('div', { class: 'card empty' }, h('h2', {}, 'Chưa có lượt bình chọn nào'), h('p', {}, 'Tạo lượt đầu tiên, thêm các lựa chọn kèm ảnh 9:16 rồi bấm “Bắt đầu”.'), h('button', { class: 'btn primary', onclick: createRound }, '+ Tạo lượt bình chọn')));
 }
@@ -957,20 +981,21 @@ function roundView(rid) {
     optGrid);
   const addTile = h('div', { class: 'add-tile' }, h('button', { class: 'btn', onclick: addOption }, '+ Lựa chọn'), h('button', { class: 'btn', onclick: addMany }, '🖼 Nhiều ảnh'));
   // --- Giao diện & người tham gia của lượt (mặc định theo thiết lập chung, có thể tuỳ chỉnh riêng)
-  const bThG = h('button', { onclick: () => { if (R().theme) upd({ theme: null }); } }, 'Dùng giao diện chung');
-  const bThC = h('button', { onclick: () => { if (!R().theme) upd({ theme: { ...DEF_THEME, ...A.theme } }); } }, 'Tuỳ chỉnh riêng cho lượt này');
-  const rEditor = themeEditor({ get: () => effTheme(A.theme, R()), save: d => upd({ theme: { ...DEF_THEME, ...A.theme, ...(R().theme || {}), ...d } }) });
-  const fId = h('select', { onchange: e => upd({ identity: e.target.value || null }) },
-    h('option', { value: '' }), h('option', { value: 'device' }, 'Theo thiết bị (không cần nhập)'), h('option', { value: 'name' }, 'Nhập tên'), h('option', { value: 'code' }, 'Nhập mã khách + tên (danh sách mã chung)'));
-  const fWall = h('select', { onchange: e => upd({ wallEnabled: e.target.value === '' ? null : e.target.value === 'on' }) },
-    h('option', { value: '' }), h('option', { value: 'on' }, 'Bật cho lượt này'), h('option', { value: 'off' }, 'Tắt cho lượt này'));
+  const rEditor = themeEditor({ get: () => effTheme(A.theme, R()), save: d => upd({ theme: { ...effTheme(A.theme, R()), ...d } }) });
+  const fId = h('select', { onchange: e => upd({ identity: e.target.value }) },
+    h('option', { value: 'device' }, 'Theo thiết bị (không cần nhập)'), h('option', { value: 'name' }, 'Nhập tên (khuyên dùng)'), h('option', { value: 'code' }, 'Nhập mã khách + tên (chặt chẽ nhất)'));
+  const fWall = h('select', { onchange: e => upd({ wallEnabled: e.target.value === 'on' }) },
+    h('option', { value: 'on' }, 'Bật: khách gửi được lời chúc & emoji'), h('option', { value: 'off' }, 'Tắt'));
+  const idHelp = h('p', { class: 'muted', style: { margin: '8px 0 0' } });
+  const codes = A.cohost ? null : guestCodePanel();
   const wallStats = h('div', { class: 'muted' }), wallList = h('div', { class: 'wall-list' });
   const look = h('section', { class: 'card' }, h('h3', {}, '🎨 Giao diện & người tham gia của lượt'),
-    h('div', { class: 'row', style: { marginBottom: '12px' } }, h('span', { class: 'muted' }, 'Giao diện:'), h('div', { class: 'seg' }, bThG, bThC)),
+    h('p', { class: 'muted', style: { marginTop: 0 } }, 'Mọi thiết lập ở đây chỉ áp dụng cho lượt này. Lượt mới tạo sẽ sao chép thiết lập của lượt gần nhất.'),
     rEditor.el,
     h('div', { class: 'grid2', style: { marginTop: '18px', paddingTop: '16px', borderTop: '1px solid var(--ui-line)' } },
       h('label', { class: 'field' }, 'Cách nhận diện người bình chọn', fId),
       h('label', { class: 'field' }, 'Lời chúc & emoji', fWall)),
+    idHelp, codes ? codes.el : null,
     h('div', { style: { marginTop: '18px', paddingTop: '16px', borderTop: '1px solid var(--ui-line)' } },
       h('div', { class: 'row', style: { marginBottom: '10px' } }, h('b', {}, '💬 Lời chúc của lượt'), wallStats, h('div', { class: 'grow' }),
         h('button', { class: 'btn sm danger', onclick: async () => { if (confirm('Xoá toàn bộ lời chúc & emoji của lượt này?')) { await B.deleteCol(`rounds/${rid}/wall`); toast('Đã xoá'); } } }, '🗑 Xoá tất cả')),
@@ -984,20 +1009,22 @@ function roundView(rid) {
       h('button', { class: 'btn sm danger', onclick: () => B.deleteDoc(`rounds/${rid}/wall/${m.id}`) }, 'Xoá'))) : [h('div', { class: 'muted' }, 'Chưa có lời chúc nào. Có thể xoá lời chúc không phù hợp tại đây — màn chiếu sẽ không hiện lại.')]));
   }));
   function syncLook() {
-    const r = R(), custom = !!r.theme;
-    bThG.classList.toggle('on', !custom); bThC.classList.toggle('on', custom);
-    rEditor.el.classList.toggle('hidden', !custom); if (custom) rEditor.refresh();
-    const idNames = { device: 'theo thiết bị', name: 'nhập tên', code: 'nhập mã khách' };
-    fId.options[0].textContent = `Theo thiết lập chung (${idNames[A.config.identity || 'device']})`;
-    fWall.options[0].textContent = `Theo thiết lập chung (${A.config.wallEnabled !== false ? 'bật' : 'tắt'})`;
-    if (document.activeElement !== fId) fId.value = r.identity || '';
-    if (document.activeElement !== fWall) fWall.value = typeof r.wallEnabled === 'boolean' ? (r.wallEnabled ? 'on' : 'off') : '';
+    const r = R(); rEditor.refresh();
+    const idm = effIdentity(A.config, r);
+    if (document.activeElement !== fId) fId.value = idm;
+    if (document.activeElement !== fWall) fWall.value = effWall(A.config, r) ? 'on' : 'off';
+    idHelp.textContent = { device: 'Không cần nhập gì. Mỗi điện thoại được tính là một người.',
+      name: 'Khách nhập tên ở lần vào đầu tiên; tên hiện kèm lời chúc và lưu kèm phiếu (xem trong file CSV). Mỗi điện thoại bầu được 1 lần cho lượt này.',
+      code: 'Mỗi mã chỉ dùng được trên một điện thoại, kể cả khi khách đổi trình duyệt hay ẩn danh. Danh sách mã dùng chung cho mọi lượt chọn cách này.' }[idm];
+    if (codes) { codes.el.classList.toggle('hidden', idm !== 'code'); if (idm === 'code') codes.start(); }
   }
   A.main.append(ctrl, settings, look, optCard);
   if (!A.cohost) A.main.append(cohostManager(rid));
 
   const cards = new Map();
-  let counts = {};
+  let counts = {}, bonus = {};
+  const saveBonus = (oid, v) => { bonus = { ...bonus, [oid]: Math.max(0, Math.min(100000, Math.round(+v || 0))) }; onBallots(A.ballots);
+    return B.setDoc(`rounds/${rid}/private/bonus`, { opts: bonus }, true).catch(e => toast('Lỗi lưu: ' + e.message)); };
   function saveOptions(mut) { const r = R(); const opts = (r.options || []).map(o => ({ ...o })); mut(opts); A.rounds[rid] = { ...r, options: opts }; return upd({ options: opts }); }
   async function addOption() { await saveOptions(o => o.push({ id: B.newId(), name: 'Lựa chọn ' + (o.length + 1), img: null })); }
   async function addMany() {
@@ -1051,22 +1078,24 @@ function roundView(rid) {
         const nameIn = h('input', { type: 'text', placeholder: 'Tên lựa chọn' });
         const save = debounce(() => saveOptions(a => { const x = a.find(x => x.id === o.id); if (x) x.name = nameIn.value; }));
         nameIn.oninput = save;
+        const bonusIn = A.cohost ? null : h('input', { type: 'number', min: 0, step: 1, placeholder: '0', value: bonus[o.id] || '', onchange: e => saveBonus(o.id, e.target.value) });
         const el = h('div', { class: 'opt' },
           h('div', { class: 'opt-img', onclick: () => recrop(o.id), title: 'Nhấp để căn chỉnh / cắt khung 9:16' }, ph, img, cnt), nameIn,
+          bonusIn ? h('label', { class: 'opt-bonus', title: 'Phiếu cơ cấu: cộng thẳng vào tổng phiếu của lựa chọn này. Màn chiếu chỉ hiện tổng, không ghi riêng.' }, '➕ Cộng thêm', bonusIn) : null,
           h('div', { class: 'opt-actions' },
             h('button', { title: 'Lên trước', onclick: () => saveOptions(a => { const k = a.findIndex(x => x.id === o.id); if (k > 0) [a[k - 1], a[k]] = [a[k], a[k - 1]]; }) }, '◀'),
             h('button', { title: 'Đổi ảnh khác', onclick: () => changeImage(o.id) }, '🖼'),
             h('button', { title: 'Cắt / căn chỉnh khung 9:16', onclick: () => recrop(o.id) }, '✂'),
             h('button', { title: 'Xoá', onclick: () => { if (confirm('Xoá lựa chọn này?')) { const im = o.img; saveOptions(a => { const k = a.findIndex(x => x.id === o.id); if (k >= 0) { const x = a.splice(k, 1)[0]; [x.img, x.src].filter(Boolean).forEach(i => B.deleteDoc('images/' + i).catch(() => {})); } }); } } }, '🗑'),
             h('button', { title: 'Ra sau', onclick: () => saveOptions(a => { const k = a.findIndex(x => x.id === o.id); if (k >= 0 && k < a.length - 1) [a[k + 1], a[k]] = [a[k], a[k + 1]]; }) }, '▶')));
-        c = { el, img, cnt, ph, nameIn, imgId: undefined }; cards.set(o.id, c);
+        c = { el, img, cnt, ph, nameIn, bonusIn, imgId: undefined }; cards.set(o.id, c);
       }
       sync(c.nameIn, o.name);
       if (c.imgId !== o.img) {
         c.imgId = o.img; c.img.removeAttribute('src'); c.img.classList.toggle('hidden', !o.img); c.ph.classList.toggle('hidden', !!o.img);
         if (o.img) loadImage(o.img).then(d => { if (c.imgId === o.img && d) c.img.src = d; });
       }
-      c.cnt.textContent = (counts[o.id] || 0) + ' phiếu';
+      c.cnt.textContent = cntLabel(o.id, tally(R(), A.ballots, bonus));
       if (optGrid.children[i] !== c.el) optGrid.insertBefore(c.el, optGrid.children[i] || null);
     });
     for (const [id, c] of cards) if (!seen.has(id)) { c.el.remove(); cards.delete(id); }
@@ -1107,16 +1136,17 @@ function roundView(rid) {
     if (A._lastPh !== ph) { A._lastPh = ph; renderSide(); }
   }
   function onBallots(list) {
-    A.ballots = list; const t = tally(R(), list); counts = t.counts;
+    A.ballots = list; const t = tally(R(), list, bonus); counts = t.counts;
     stats.textContent = `${t.voters} người đã bầu · ${t.votes} phiếu`;
-    for (const [id, c] of cards) c.cnt.textContent = (counts[id] || 0) + ' phiếu';
+    for (const [id, c] of cards) c.cnt.textContent = cntLabel(id, t);
   }
+  function cntLabel(id, t) { const x = t ? t.extra[id] : 0; return (counts[id] || 0) + ' phiếu' + (!A.cohost && x ? ` (+${x})` : ''); }
   function exportCSV() {
-    const r = R(); const t = tally(r, A.ballots);
+    const r = R(); const t = tally(r, A.ballots, bonus); const showB = !A.cohost;
     const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-    const rows = [['Lựa chọn', 'Số phiếu', 'Tỉ lệ']];
+    const rows = [showB ? ['Lựa chọn', 'Tổng phiếu', 'Tỉ lệ', 'Phiếu của khách', 'Phiếu cộng thêm'] : ['Lựa chọn', 'Số phiếu', 'Tỉ lệ']];
     [...(r.options || [])].sort((a, b) => (t.counts[b.id] || 0) - (t.counts[a.id] || 0))
-      .forEach(o => rows.push([o.name, t.counts[o.id] || 0, t.votes ? ((t.counts[o.id] || 0) / t.votes * 100).toFixed(1) + '%' : '0%']));
+      .forEach(o => rows.push([o.name, t.counts[o.id] || 0, t.votes ? ((t.counts[o.id] || 0) / t.votes * 100).toFixed(1) + '%' : '0%', ...(showB ? [t.guest[o.id] || 0, t.extra[o.id] || 0] : [])]));
     rows.push([], ['Người bình chọn / mã', 'Tổng phiếu', 'Chi tiết']);
     const nm = Object.fromEntries((r.options || []).map(o => [o.id, o.name]));
     A.ballots.filter(b => b.total > 0).forEach(b => rows.push([b.name || b.id, b.total, Object.entries(b.picks || {}).map(([k, n]) => `${nm[k] || k} x${n}`).join('; ')]));
@@ -1125,13 +1155,14 @@ function roundView(rid) {
   async function deleteRound() {
     if (!confirm('Xoá hẳn lượt bình chọn này cùng toàn bộ phiếu và ảnh?')) return;
     const r = R();
-    await B.deleteCol(`rounds/${rid}/ballots`);
+    await B.deleteCol(`rounds/${rid}/ballots`); await B.deleteDoc(`rounds/${rid}/private/bonus`).catch(() => {});
     for (const o of r.options || []) [o.img, o.src].filter(Boolean).forEach(i => B.deleteDoc('images/' + i).catch(() => {}));
     if (r.titleImg) B.deleteDoc('images/' + r.titleImg).catch(() => {});
     if (A.live.roundId === rid) await B.setDoc('meta/live', { roundId: null }, true);
     await B.deleteDoc('rounds/' + rid);
   }
   A.unsub.push(B.watchCol(`rounds/${rid}/ballots`, onBallots));
+  A.unsub.push(B.watchDoc(`rounds/${rid}/private/bonus`, d => { bonus = (d && d.opts) || {}; onBallots(A.ballots); for (const [id, c] of cards) if (c.bonusIn && document.activeElement !== c.bonusIn) c.bonusIn.value = bonus[id] || ''; }));
   syncAll();
   return { onRound: syncAll, tick, onTheme: syncAll, onConfig: syncAll };
 }
@@ -1262,10 +1293,11 @@ function wallView() {
   return { onConfig };
 }
 
-// ---------- Thiết lập chung ----------
+// ---------- Bộ chỉnh giao diện của lượt ----------
 // Bộ chỉnh giao diện dùng chung cho: giao diện chung & giao diện riêng của từng lượt
 function imageInUse(id) {
   if (!id) return false;
+  if (A.cohost) return true; // co-host chỉ thấy lượt của mình — không tự xoá ảnh có thể đang dùng ở lượt khác
   if (A.theme.bg === id || A.theme.bgMobile === id) return true;
   return Object.values(A.rounds || {}).some(r => r.theme && (r.theme.bg === id || r.theme.bgMobile === id) || r.titleImg === id || (r.options || []).some(o => o.img === id || o.src === id));
 }
@@ -1321,22 +1353,23 @@ function themeEditor({ get, save }) {
   refresh();
   return { el, refresh };
 }
-function settingsView() {
-  const updC = d => B.setDoc('meta/config', d, true).catch(e => toast('Lỗi lưu: ' + e.message));
-  const updT = d => B.setDoc('meta/theme', d, true).catch(e => toast('Lỗi lưu: ' + e.message));
-  const sync = (el, v) => { if (document.activeElement !== el) { if (el.type === 'checkbox' || el.type === 'radio') el.checked = !!v; else el.value = v ?? ''; } };
-
-  // Sự kiện + nhận diện
-  const fEvent = h('input', { type: 'text', oninput: debounce(e => updC({ eventName: e.target.value })) });
-  const radios = {};
-  const idOpt = (val, title, desc) => { radios[val] = h('input', { type: 'radio', name: 'idm', onchange: () => updC({ identity: val }) });
-    return h('label', { class: 'check', style: { alignItems: 'flex-start' } }, radios[val], h('div', {}, h('b', {}, title), h('div', { class: 'muted' }, desc))); };
+// Danh sách mã khách (dùng chung cho mọi lượt chọn cách nhận diện bằng mã) — chỉ quản trị
+function guestCodePanel() {
   const codeStats = h('div', { class: 'muted' });
-  const wallChk = h('input', { type: 'checkbox', onchange: e => updC({ wallEnabled: e.target.checked }) });
   const codesBox = h('textarea', { rows: 4, placeholder: 'Mỗi dòng một mã, ví dụ:\nKHACH001\nKHACH002' });
   const genN = h('input', { type: 'number', min: 1, max: 2000, value: 300, style: { width: '90px' } });
   const unlinkIn = h('input', { type: 'text', placeholder: 'Mã cần gỡ', style: { width: '140px' } });
-  const codePanel = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '12px', paddingTop: '12px', borderTop: '1px solid var(--ui-line)' } },
+  let codes = [], unsub = null;
+  const normCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
+  function randCode() { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 6; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
+  async function addCodes(list) {
+    const cs = [...new Set(list.map(normCode).filter(Boolean))]; if (!cs.length) return toast('Không có mã hợp lệ');
+    await B.batchSet(cs.map(c => ['guestCodes/' + c, { c: 1 }]), true); codesBox.value = ''; toast(`Đã thêm ${cs.length} mã`);
+  }
+  function exportCodes() {
+    download('ma-khach.csv', new Blob(['﻿Mã,Đã dùng\r\n' + codes.map(c => `${c.id},${c.claimedBy ? 'có' : ''}`).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  }
+  const el = h('div', { class: 'hidden', style: { display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '12px', paddingTop: '12px', borderTop: '1px solid var(--ui-line)' } },
     h('b', {}, 'Danh sách mã khách'), codeStats,
     h('label', { class: 'field' }, 'Thêm mã thủ công', codesBox),
     h('div', { class: 'row' },
@@ -1347,41 +1380,12 @@ function settingsView() {
     h('div', { class: 'row' }, h('span', { class: 'muted' }, 'Khách đổi điện thoại?'), unlinkIn,
       h('button', { class: 'btn', onclick: async () => { const c = normCode(unlinkIn.value); if (!c) return; await B.setDoc('guestCodes/' + c, { claimedBy: null }, true); toast('Đã gỡ liên kết mã ' + c); unlinkIn.value = ''; } }, 'Gỡ liên kết thiết bị'),
       h('button', { class: 'btn danger', onclick: async () => { if (confirm('Xoá toàn bộ mã khách?')) { await B.deleteCol('guestCodes'); toast('Đã xoá'); } } }, 'Xoá tất cả mã')));
-  let codes = [];
-  const normCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
-  function randCode() { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 6; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
-  async function addCodes(list) {
-    const cs = [...new Set(list.map(normCode).filter(Boolean))]; if (!cs.length) return toast('Không có mã hợp lệ');
-    await B.batchSet(cs.map(c => ['guestCodes/' + c, { c: 1 }]), true); codesBox.value = ''; toast(`Đã thêm ${cs.length} mã`);
+  function start() {
+    if (unsub) return;
+    unsub = B.watchCol('guestCodes', l => { codes = l.sort((a, b) => a.id.localeCompare(b.id)); const used = codes.filter(x => x.claimedBy).length; codeStats.textContent = `${codes.length} mã · ${used} mã đã được dùng trên điện thoại`; });
+    A.unsub.push(() => { unsub && unsub(); unsub = null; });
   }
-  function exportCodes() {
-    download('ma-khach.csv', new Blob(['﻿Mã,Đã dùng\r\n' + codes.map(c => `${c.id},${c.claimedBy ? 'có' : ''}`).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
-  }
-  let codeUnsub = null;
-  const identityCard = h('section', { class: 'card' }, h('h3', {}, 'Thiết lập chung — sự kiện & người tham gia (mặc định cho mọi lượt)'),
-    h('label', { class: 'field', style: { marginBottom: '16px' } }, 'Tên sự kiện (hiện trên màn chiếu khi chưa chọn lượt)', fEvent),
-    h('div', { style: { display: 'flex', flexDirection: 'column', gap: '12px' } },
-      idOpt('device', 'Theo thiết bị', 'Không cần nhập gì. Mỗi điện thoại được tính là một người.'),
-      idOpt('name', 'Nhập tên (khuyên dùng)', 'Khách nhập tên ở lần vào đầu tiên; tên hiện kèm lời chúc và lưu kèm phiếu (xem trong file CSV). Mỗi điện thoại bầu được 1 lần cho mỗi lượt.'),
-      idOpt('code', 'Nhập mã khách + tên (chặt chẽ nhất)', 'Mỗi mã chỉ dùng được trên một điện thoại, kể cả khi khách đổi trình duyệt hay ẩn danh. Phù hợp khi phát mã/thẻ cho 300 khách.')),
-    codePanel,
-    h('label', { class: 'check', style: { marginTop: '16px' } }, wallChk, 'Cho phép gửi lời chúc & thả emoji (mặc định cho mọi lượt)'));
-
-  // Giao diện (mặc định chung)
-  const editor = themeEditor({ get: () => A.theme, save: updT, isGlobal: true });
-  const themeCard = h('section', { class: 'card' }, h('h3', {}, 'Giao diện chung (mặc định cho mọi lượt)'),
-    h('p', { class: 'muted', style: { marginTop: 0 } }, 'Lượt nào bật “Tuỳ chỉnh riêng” trong trang của lượt đó sẽ dùng giao diện riêng thay cho giao diện chung.'), editor.el);
-  A.main.append(identityCard, themeCard);
-
-  function onConfig() {
-    const c = A.config; sync(fEvent, c.eventName); sync(wallChk, c.wallEnabled !== false);
-    Object.entries(radios).forEach(([k, r]) => r.checked = c.identity === k);
-    codePanel.classList.toggle('hidden', c.identity !== 'code');
-    if (c.identity === 'code' && !codeUnsub) { codeUnsub = B.watchCol('guestCodes', l => { codes = l.sort((a, b) => a.id.localeCompare(b.id)); const used = codes.filter(x => x.claimedBy).length; codeStats.textContent = `${codes.length} mã · ${used} mã đã được dùng trên điện thoại`; }); A.unsub.push(() => { codeUnsub && codeUnsub(); codeUnsub = null; }); }
-  }
-  function onTheme() { editor.refresh(); }
-  onConfig(); onTheme();
-  return { onConfig, onTheme };
+  return { el, start };
 }
 
 // =====================================================================
@@ -1439,13 +1443,14 @@ function presenter(fixedRid) {
   else B.watchDoc('meta/live', d => { P.live = d || {}; follow(P.live.roundId || null); });
   function follow(rid) {
     if (rid === P.rid) return;
-    P.unsub.forEach(u => u()); P.unsub = []; P.rid = rid; P.round = null; P.ballots = []; els.clear(); results.replaceChildren(); lastMode = '';
+    P.unsub.forEach(u => u()); P.unsub = []; P.rid = rid; P.round = null; P.ballots = []; P.bonus = {}; els.clear(); results.replaceChildren(); lastMode = '';
     if (rid) {
       qrUrl.textContent = voteURL(rid).replace(/^https?:\/\//, '');
       qr.dataset.ok = ''; drawQR(qrC, voteURL(rid), 720).then(ok => { if (P.rid === rid) { qr.dataset.ok = ok ? '1' : ''; render(); } });
       P.unsub.push(B.watchDoc('rounds/' + rid, d => { P.round = d; applyEff(); render(); }));
       P.unsub.push(watchWall(rid));
       P.unsub.push(B.watchCol(`rounds/${rid}/ballots`, l => { P.ballots = l; render(); }));
+      P.unsub.push(B.watchDoc(`rounds/${rid}/private/bonus`, d => { P.bonus = (d && d.opts) || {}; render(); }));
     }
     render();
   }
@@ -1583,7 +1588,7 @@ function presenter(fixedRid) {
     sub.replaceChildren(h('span', { class: 'p-badge ' + badge[0] }, badge[1]), h('span', {}, wallMode ? '💬 Gửi lời chúc & thả cảm xúc từ điện thoại' : lim + ' · Chạm 2 lần vào ảnh để bầu'));
     q1.textContent = wallMode ? 'Quét mã để gửi lời chúc' : 'Quét mã để bình chọn';
     qr.classList.toggle('hidden', r.showQR === false || !qr.dataset.ok);
-    const t = tally(r, P.ballots);
+    const t = tally(r, P.ballots, P.bonus);
     voters.textContent = `${t.voters} người đã bầu · ${t.votes} phiếu`;
     tick(); relayout();
     const opts = r.options || [];
@@ -1653,7 +1658,7 @@ async function voter(rid, uid) {
   // tải trước lượt bình chọn + 2 ảnh đầu song song với cấu hình
   const roundP = B.getDoc('rounds/' + rid).catch(() => null);
   roundP.then(r => (r?.options || []).slice(0, 2).forEach(o => loadImage(o.img)));
-  const cfg = { ...DEF_CONFIG, ...((await B.getDoc('meta/config').catch(() => null)) || {}) };
+  const cfg = { ...DEF_CONFIG, ...((await Promise.race([B.getDoc('meta/config').catch(() => null), new Promise(r => setTimeout(() => r(null), 4000))])) || {}) };
   const r0 = await roundP; V.round0 = r0;
   V.config = cfg;
   // --- Nhận diện
