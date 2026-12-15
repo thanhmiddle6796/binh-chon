@@ -364,12 +364,9 @@ if (hasFirebase) {
   const app = FA.initializeApp(CFG.firebase);
   const auth = FU.getAuth(app);
   let db;
-  // Bộ nhớ đệm IndexedDB dùng chung giữa các tab chỉ bật cho trang quản trị / co-host.
-  // Trang bình chọn & màn chiếu dùng bộ nhớ tạm riêng, để không bị kẹt khi mở cùng trình duyệt với trang quản trị (ví dụ khung "Xem thử").
-  const persist = /^#(admin|cohost\/)/.test(location.hash) || !location.hash;
-  try { db = FS.initializeFirestore(app, persist
-    ? { experimentalAutoDetectLongPolling: true, localCache: FS.persistentLocalCache({ tabManager: FS.persistentMultipleTabManager() }) }
-    : { experimentalAutoDetectLongPolling: true, localCache: FS.memoryLocalCache() }); }
+  // Mỗi trang dùng bộ nhớ tạm riêng (không dùng bộ nhớ IndexedDB chung giữa các tab):
+  // bộ nhớ chung làm các lệnh đọc trực tiếp bị kẹt khi trang quản trị, màn chiếu, khung "Xem thử" mở cùng lúc.
+  try { db = FS.initializeFirestore(app, { experimentalAutoDetectLongPolling: true, localCache: FS.memoryLocalCache() }); }
   catch (e) { db = FS.initializeFirestore(app, { experimentalAutoDetectLongPolling: true }); }
   const dref = p => FS.doc(db, p);
   const snapData = s => s.exists() ? s.data({ serverTimestamps: 'estimate' }) : null;
@@ -389,7 +386,7 @@ if (hasFirebase) {
         cb(s.docs.map(map), s.docChanges().filter(c => c.type === 'added').map(c => map(c.doc)), first); first = false;
       }, e => { console.warn(p, e); });
     },
-    getDoc: async p => snapData(await FS.getDoc(dref(p))),
+    getDoc: async p => snapData(await Promise.race([FS.getDoc(dref(p)), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 6000))]).catch(e => { if (e.message === 'timeout') return FS.getDocFromCache(dref(p)); throw e; })),
     setDoc: (p, d, merge = false) => FS.setDoc(dref(p), d, { merge }),
     updateDoc: (p, d) => FS.updateDoc(dref(p), d),
     deleteDoc: p => FS.deleteDoc(dref(p)),
@@ -410,7 +407,9 @@ if (hasFirebase) {
       }
     },
     async deleteCol(p) {
-      const s = await FS.getDocs(FS.collection(db, p));
+      const q = FS.collection(db, p);
+      // đọc từ máy chủ, quá 5 giây thì dùng bản đang theo dõi trong bộ nhớ (trang quản trị luôn theo dõi phiếu & lời chúc)
+      const s = await Promise.race([FS.getDocs(q), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 5000))]).catch(() => FS.getDocsFromCache(q));
       for (let i = 0; i < s.docs.length; i += 400) {
         const b = FS.writeBatch(db); s.docs.slice(i, i + 400).forEach(d => b.delete(d.ref)); await b.commit();
       }
@@ -897,8 +896,15 @@ function roundView(rid) {
   const bPreW = h('button', { onclick: () => upd({ preView: 'wall' }) }, '💬 Lời chúc & emoji');
   const preRow = h('div', { class: 'row' }, h('span', { class: 'muted' }, 'Màn chiếu trước giờ bắt đầu:'), h('div', { class: 'seg' }, bPreT, bPreW));
   const bReset = h('button', { class: 'btn danger', onclick: async () => {
-    if (!confirm('Xoá toàn bộ phiếu của lượt này và đưa về trạng thái chưa bắt đầu?')) return;
-    await B.deleteCol(`rounds/${rid}/ballots`); await upd({ status: 'draft', openedAt: null }); toast('Đã xoá phiếu');
+    if (!confirm('Làm lại lượt này?\n\nSẽ xoá: toàn bộ phiếu của khách' + (A.cohost ? '' : ', phiếu cộng thêm') + ', lời chúc và emoji.\nLượt trở về trạng thái trước giờ bắt đầu. Đề cử, ảnh và thiết lập vẫn giữ nguyên.')) return;
+    bReset.disabled = true; toast('Đang làm lại lượt…', 20000);
+    try {
+      await upd({ status: 'draft', openedAt: null, reveal: null, preView: 'tiers' });
+      await Promise.all([B.deleteCol(`rounds/${rid}/ballots`), B.deleteCol(`rounds/${rid}/wall`),
+        A.cohost ? null : B.deleteDoc(`rounds/${rid}/private/bonus`).catch(() => {})]);
+      revKey = null; toast('Đã làm lại: xoá phiếu, lời chúc & emoji. Lượt đang ở trạng thái trước giờ bắt đầu.', 3500);
+    } catch (e) { toast('Lỗi khi làm lại: ' + (e.code || e.message), 5000); }
+    bReset.disabled = false;
   } }, '↺ Xoá phiếu & làm lại');
   const qrCanvas = h('canvas', { width: 360, height: 360 });
   const link = voteURL(rid);
