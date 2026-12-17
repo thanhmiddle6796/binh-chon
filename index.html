@@ -776,18 +776,29 @@ function phonePreview(url) {
 }
 let presWin = null;
 async function openPresenter() {
-  if (presWin && !presWin.closed) { try { presWin.focus(); } catch { } return; }
-  let feat = 'popup,width=1280,height=720';
+  const url = location.pathname + (A?.cohost ? '#present/' + A.cohost.rid : '#present');
+  // Mở cửa sổ NGAY trong cú bấm (nếu chờ hỏi quyền trước, Chrome có thể chặn popup), rồi mới dời sang màn hình phụ.
+  // Cửa sổ đã mở rồi thì bấm lại = thử dời sang màn hình phụ lần nữa.
+  if (!presWin || presWin.closed) presWin = window.open(url, 'vote-present', 'popup,width=1280,height=720');
+  if (!presWin) { toast('Trình duyệt đã chặn cửa sổ bật lên — bấm biểu tượng chặn popup trên thanh địa chỉ, chọn "Luôn cho phép", rồi bấm lại.', 7000); return; }
+  try { presWin.focus(); } catch { }
+  let other = null, note = '';
   try {
-    if ('getScreenDetails' in window) {
-      const sd = await window.getScreenDetails();
-      const other = sd.screens.find(s => s !== sd.currentScreen) || null;
-      if (other) feat = `popup,left=${other.availLeft},top=${other.availTop},width=${other.availWidth},height=${other.availHeight}`;
+    if (!('getScreenDetails' in window)) note = 'Trình duyệt này không tự dời được cửa sổ — hãy dùng Google Chrome hoặc kéo cửa sổ sang màn hình máy chiếu.';
+    else {
+      const st = await navigator.permissions?.query({ name: 'window-management' }).catch(() => null);
+      if (st && st.state === 'denied') note = 'Chrome đang chặn quyền "Quản lý cửa sổ". Bấm biểu tượng ổ khoá/cài đặt cạnh địa chỉ trang → Quản lý cửa sổ → Cho phép, rồi bấm lại.';
+      else {
+        const sd = await window.getScreenDetails();
+        if (sd.screens.length < 2) note = 'Máy chỉ nhận 1 màn hình: máy chiếu chưa kết nối hoặc đang ở chế độ PHẢN CHIẾU (Mirror). Trên Mac: Cài đặt hệ thống → Màn hình → chọn máy chiếu → "Sử dụng làm: Màn hình mở rộng".';
+        else other = sd.screens.find(s => s !== sd.currentScreen) || sd.screens.find(s => !s.isPrimary) || null;
+      }
     }
-  } catch { /* người dùng không cho phép quyền quản lý cửa sổ */ }
-  presWin = window.open(location.pathname + (A?.cohost ? '#present/' + A.cohost.rid : '#present'), 'vote-present', feat);
-  if (!presWin) toast('Trình duyệt đã chặn cửa sổ bật lên — hãy cho phép popup cho trang này.', 4000);
-  else toast('Kéo cửa sổ trình chiếu sang màn hình phụ rồi nhấp vào đó (hoặc bấm F) để toàn màn hình.', 5000);
+  } catch { note = 'Chưa được cấp quyền "Quản lý cửa sổ" — khi Chrome hỏi, hãy bấm Cho phép, rồi bấm lại nút này.'; }
+  if (other) {
+    try { presWin.moveTo(other.availLeft, other.availTop); presWin.resizeTo(other.availWidth, other.availHeight); } catch { }
+    toast('Đã mở màn chiếu trên màn hình phụ — nhấp một lần vào màn chiếu (hoặc bấm F) để toàn màn hình.', 6000);
+  } else toast(note || 'Kéo cửa sổ trình chiếu sang màn hình máy chiếu rồi nhấp vào đó (hoặc bấm F) để toàn màn hình.', 9000);
 }
 
 let A = null;
@@ -891,7 +902,7 @@ function roundView(rid) {
     const on = A.live.roundId !== rid;
     A.live = { ...A.live, roundId: on ? rid : null }; syncAll();
     B.setDoc('meta/live', { roundId: on ? rid : null }, true).catch(e => toast('Lỗi: ' + e.message));
-    if (on) { if (!presWin || presWin.closed) openPresenter(); else { try { presWin.focus(); } catch { } toast('Đã đưa lượt này lên màn chiếu'); } }
+    if (on) { if (!presWin || presWin.closed) openPresenter(); else toast('Đã đưa lượt này lên màn chiếu'); }
   } });
   const bQR = h('button', { class: 'btn', onclick: () => upd({ showQR: !(R().showQR !== false) }) });
   const bRes = h('button', { class: 'btn', onclick: () => upd({ showResults: !(R().showResults !== false) }) });
