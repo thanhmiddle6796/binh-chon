@@ -325,6 +325,10 @@ body.present-body.idle{cursor:none}
 .qz-ch .sw{width:22px;height:22px;border-radius:6px;flex:none;display:grid;place-items:center;font-size:12px;color:#fff;font-weight:800}
 .qz-img{width:120px;aspect-ratio:16/9;border-radius:8px;background:#0c0d10 center/contain no-repeat;border:1px solid var(--ui-line);flex:none}
 .qz-ok{color:#5ee38f;font-weight:700}
+.qz-set{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04);border:1px dashed var(--ui-line);font-size:13px}
+.qz-set b{font-size:12px;letter-spacing:.04em;text-transform:uppercase;opacity:.75}
+.qz-set label{display:flex;align-items:center;gap:6px}
+.qz-set select{width:auto}
 .qz-steps{display:flex;gap:6px;flex-wrap:wrap}
 .qz-steps span{font-size:12px;padding:4px 9px;border-radius:99px;background:var(--ui-panel2);color:var(--ui-muted)}
 .qz-steps span.on{background:var(--ui-accent);color:#fff}
@@ -966,7 +970,7 @@ async function createRound(kind) {
     const last = sortedRounds().slice(-1)[0];
     const copy = {}; if (last) for (const k of ['titleSize', 'titleX', 'titleY', 'showQR']) if (last[k] !== undefined) copy[k] = last[k];
     const idm = effIdentity(A.config, last);
-    await B.setDoc('rounds/' + id, { showQR: true, ...copy, kind: 'quiz', title: 'Đố vui ' + (sortedRounds().filter(r => r.kind === 'quiz').length + 1), status: 'draft', qState: 'lobby', qi: -1, qId: null, qOpenedAt: null, qTime: 20, qTimeDef: 20, speed: true, boardN: 10, topN: 3, qRevealed: [], qOpened: {}, preView: 'lobby', questions: [],
+    await B.setDoc('rounds/' + id, { showQR: true, ...copy, kind: 'quiz', title: 'Đố vui ' + (sortedRounds().filter(r => r.kind === 'quiz').length + 1), status: 'draft', qState: 'lobby', qi: -1, qId: null, qOpenedAt: null, qTime: 20, qTimeDef: 20, qPointsDef: 1000, speed: true, boardN: 10, topN: 3, qRevealed: [], qOpened: {}, preView: 'lobby', questions: [],
       theme: effTheme(A.theme, last), identity: idm === 'device' ? 'name' : idm, wallEnabled: effWall(A.config, last), createdAt: B.TS() });
     return select(id);
   }
@@ -2123,11 +2127,12 @@ function scoreAnswer(q, key, a, r) {
   const pts = Math.max(0, +(q.points ?? 1000) || 0);
   const open = (r.qOpened || {})[q.id] || 0, lim = (q.time || r.qTimeDef || 20) * 1000;
   const frac = open && B.ms(a.at) ? Math.min(1, Math.max(0, (B.ms(a.at) - open) / lim)) : 0;
-  const f = r.speed === false ? 1 : 1 - 0.5 * frac; // trả lời càng nhanh càng nhiều điểm (tối thiểu 50%)
+  const f = (q.speed ?? r.speed) === false ? 1 : 1 - 0.5 * frac; // trả lời càng nhanh càng nhiều điểm (tối thiểu 50%)
   const v = a.v; let part = 0;
   switch (q.type) {
     case 'mc': case 'tf': part = v === key.correct ? 1 : 0; break;
-    case 'multi': { const c = new Set(key.correct || []), s = new Set(Array.isArray(v) ? v : []); part = c.size && s.size === c.size && [...s].every(x => c.has(x)) ? 1 : 0; break; }
+    case 'multi': { const c = new Set(key.correct || []), s = new Set(Array.isArray(v) ? v : []); const hit = [...s].filter(x => c.has(x)).length, miss = s.size - hit;
+      part = c.size && hit === c.size && !miss ? 1 : (q.partial && c.size ? Math.max(0, (hit - miss) / c.size) : 0); break; }
     case 'short': { const t = normTxt(v); part = t && (key.accept || []).some(x => normTxt(x) === t) ? 1 : 0; break; }
     case 'order': { const o = key.order || [], s = Array.isArray(v) ? v : []; if (o.length) { const hit = o.filter((id, i) => s[i] === id).length; part = hit / o.length; } break; }
     case 'number': { const n = +v, ans = +key.num, tol = Math.max(0, +key.tol || 0); if (Number.isFinite(n) && Number.isFinite(ans)) { const d = Math.abs(n - ans); part = d <= tol ? (tol > 0 ? 1 - 0.5 * d / tol : 1) : 0; } break; }
@@ -2293,17 +2298,19 @@ function quizView(rid) {
   // --- Thiết lập
   const fTitle = h('input', { type: 'text', style: { flex: 1 }, oninput: debounce(e => upd({ title: e.target.value })) });
   const fTime = h('input', { type: 'number', min: 0, max: 600, onchange: e => upd({ qTimeDef: Math.max(0, Math.round(+e.target.value || 0)) }) });
+  const fPts = h('input', { type: 'number', min: 0, max: 100000, step: 100, onchange: e => upd({ qPointsDef: Math.max(0, Math.round(+e.target.value || 0)) }) });
   const fSpeed = h('select', { onchange: e => upd({ speed: e.target.value === 'on' }) }, h('option', { value: 'on' }, 'Bật: trả lời nhanh được nhiều điểm hơn'), h('option', { value: 'off' }, 'Tắt: đúng là đủ điểm'));
   const fBoardN = h('input', { type: 'number', min: 3, max: 30, onchange: e => upd({ boardN: Math.max(3, Math.min(30, Math.round(+e.target.value || 10))) }) });
   const fTopN = h('input', { type: 'number', min: 1, max: 30, onchange: e => upd({ topN: Math.max(1, Math.min(30, Math.round(+e.target.value || 3))) }) });
   const settings = h('section', { class: 'card' }, h('h3', {}, '🎮 Thiết lập đố vui'),
     h('div', { class: 'grid2' },
       h('div', { class: 'field', style: { gridColumn: '1 / -1' } }, 'Tên lượt đố vui', fTitle),
-      h('label', { class: 'field' }, 'Thời gian mặc định mỗi câu (giây, 0 = không giới hạn)', fTime),
-      h('label', { class: 'field' }, 'Điểm thưởng tốc độ', fSpeed),
+      h('label', { class: 'field' }, 'Câu mới: thời gian mặc định (giây, 0 = không giới hạn)', fTime),
+      h('label', { class: 'field' }, 'Câu mới: điểm mặc định', fPts),
+      h('label', { class: 'field' }, 'Câu mới: thưởng tốc độ mặc định', fSpeed),
       h('label', { class: 'field' }, 'Bảng xếp hạng giữa các câu: hiện Top', fBoardN),
       h('label', { class: 'field' }, 'Vinh danh khi kết thúc: Top N (Top 3 lên bục, các hạng sau hiện bên dưới)', fTopN)),
-    h('p', { class: 'muted', style: { margin: '12px 0 0' } }, 'Cách tính điểm: trả lời đúng được điểm của câu (mặc định 1.000). Khi bật điểm tốc độ, trả lời ngay được 100%, trả lời lúc sắp hết giờ còn 50%. Sắp xếp thứ tự được điểm theo số vị trí đúng; đoán số được điểm nếu nằm trong khoảng sai số. Câu thu thập ý kiến không tính điểm. Khách chỉ trả lời được 1 lần mỗi câu.'));
+    h('p', { class: 'muted', style: { margin: '12px 0 0' } }, 'Các mục "Câu mới" chỉ là giá trị điền sẵn khi thêm câu hỏi; mỗi câu có thiết lập riêng trong thẻ của câu đó. Cách tính điểm: trả lời đúng được điểm của câu. Khi câu bật thưởng tốc độ, trả lời ngay được 100%, trả lời lúc sắp hết giờ còn 50%. Sắp xếp thứ tự được điểm theo số vị trí đúng; đoán số được điểm nếu nằm trong khoảng sai số. Câu thu thập ý kiến không tính điểm. Khách chỉ trả lời được 1 lần mỗi câu.'));
 
   // --- Giao diện & người chơi (giống lượt bình chọn)
   const rEditor = themeEditor({ get: () => effTheme(A.theme, R()), save: d => upd({ theme: { ...effTheme(A.theme, R()), ...d } }) });
@@ -2325,7 +2332,10 @@ function quizView(rid) {
     h('p', { class: 'muted', style: { marginTop: 0 } }, 'Đáp án đúng được lưu riêng, khách không xem được cho đến khi bạn bấm “Hiện đáp án”. Bấm ▶ ở một câu để chạy ngay câu đó.'),
     qList);
   function addQ(type) {
-    const id = B.newId(); const q = { id, type, text: '', time: R().qTimeDef ?? 20, points: QTYPES[type].scored ? 1000 : 0 };
+    const r0 = R(), id = B.newId(); const q = { id, type, text: '', time: r0.qTimeDef ?? 20, points: QTYPES[type].scored ? (r0.qPointsDef ?? 1000) : 0 };
+    if (QTYPES[type].scored) q.speed = r0.speed !== false;
+    if (type === 'multi') q.partial = false;
+    if (!QTYPES[type].scored) q.liveShow = true;
     if (['mc', 'multi'].includes(type)) q.choices = [0, 1, 2, 3].map(() => ({ id: B.newId(), text: '' }));
     if (type === 'order') { q.choices = [0, 1, 2, 3].map(() => ({ id: B.newId(), text: '' })); keys = { ...keys, [id]: { order: q.choices.map(c => c.id) } }; saveKeys(); q.choices = shuffle(q.choices); }
     if (type === 'number') { keys = { ...keys, [id]: { num: '', tol: 0 } }; saveKeys(); }
@@ -2347,8 +2357,19 @@ function quizView(rid) {
     const move = dlt => saveQs(a => { const j = a.findIndex(x => x.id === q.id), t = j + dlt; if (j >= 0 && t >= 0 && t < a.length) [a[j], a[t]] = [a[t], a[j]]; });
     const ok = isScored(q) ? (validKey(q) ? h('span', { class: 'qz-ok' }, '✓ có đáp án') : h('span', { style: { color: '#ffb347', fontWeight: 700 } }, '⚠ chưa chọn đáp án đúng')) : h('span', { class: 'muted' }, 'không tính điểm');
     const body = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px' } });
+    // Thiết lập riêng của câu này
+    const spSel = h('select', { onchange: e => upQ({ speed: e.target.value === 'on' }) }, h('option', { value: 'on' }, 'Bật'), h('option', { value: 'off' }, 'Tắt'));
+    const ptSel = h('select', { onchange: e => upQ({ partial: e.target.value === 'on' }) }, h('option', { value: 'off' }, 'Phải chọn đủ và đúng'), h('option', { value: 'on' }, 'Có điểm từng phần'));
+    const lvSel = h('select', { onchange: e => upQ({ liveShow: e.target.value === 'on' }) }, h('option', { value: 'on' }, 'Hiện ngay khi khách gửi'), h('option', { value: 'off' }, 'Ẩn đến khi bấm Hiện kết quả'));
+    const setRow = h('div', { class: 'qz-set' }, h('b', {}, '⚙ Thiết lập câu này'),
+      h('label', {}, '⏱ Thời gian', tIn, h('span', { class: 'muted' }, 'giây (0 = không giới hạn)')),
+      isScored(q) ? h('label', {}, '⭐ Điểm', pIn) : null,
+      isScored(q) ? h('label', {}, '⚡ Thưởng tốc độ', spSel) : null,
+      q.type === 'multi' ? h('label', {}, '🧮 Chấm điểm', ptSel) : null,
+      !isScored(q) ? h('label', {}, '📺 Câu trả lời trên màn chiếu', lvSel) : null);
     const cq = () => Qs().find(x => x.id === q.id) || q;
-    const vals = [[ta, () => cq().text], [tIn, () => cq().time ?? R().qTimeDef ?? 20], [pIn, () => cq().points ?? 1000]];
+    const vals = [[ta, () => cq().text], [tIn, () => cq().time ?? R().qTimeDef ?? 20], [pIn, () => cq().points ?? 1000],
+      [spSel, () => (cq().speed ?? R().speed) === false ? 'off' : 'on'], [ptSel, () => cq().partial ? 'on' : 'off'], [lvSel, () => cq().liveShow === false ? 'off' : 'on']];
     // phần đáp án theo kiểu câu hỏi
     const chRow = (c, j, mark) => {
       const inp = h('input', { type: 'text', placeholder: 'Đáp án ' + (j + 1), maxlength: 90, oninput: debounce(e => saveQs(a => { const x = a.find(x => x.id === q.id); const y = x?.choices?.find(y => y.id === c.id); if (y) y.text = e.target.value; }), 450) });
@@ -2359,7 +2380,7 @@ function quizView(rid) {
     };
     const addCh = () => h('button', { class: 'btn sm', onclick: () => { const nid = B.newId(); saveQs(a => { const x = a.find(x => x.id === q.id); if (x) { x.choices = [...(x.choices || []), { id: nid, text: '' }]; if (x.type === 'order') x.choices = shuffle(x.choices); } }); if (q.type === 'order') setKey(q.id, { order: [...(keys[q.id]?.order || []), nid] }); } }, '+ Thêm đáp án');
     if (q.type === 'mc' || q.type === 'multi') {
-      body.append(h('div', { class: 'muted' }, q.type === 'mc' ? 'Đánh dấu 1 đáp án đúng:' : 'Đánh dấu tất cả đáp án đúng (khách phải chọn đủ và đúng):'));
+      body.append(h('div', { class: 'muted' }, q.type === 'mc' ? 'Đánh dấu 1 đáp án đúng:' : 'Đánh dấu tất cả đáp án đúng (cách chấm điểm chọn ở ⚙ phía trên):'));
       (q.choices || []).forEach((c, j) => {
         const isOk = q.type === 'mc' ? k.correct === c.id : (k.correct || []).includes(c.id);
         const m = h('input', { type: q.type === 'mc' ? 'radio' : 'checkbox', name: 'ok-' + q.id, checked: isOk, title: 'Đáp án đúng', style: { width: '18px', height: '18px', accentColor: '#22a55a' }, onchange: e => {
@@ -2394,8 +2415,6 @@ function quizView(rid) {
     }
     const el = h('div', { class: 'qz-q' + (cur ? ' cur' : '') },
       h('div', { class: 'hd' }, h('span', { class: 'no' }, 'Câu ' + (i + 1)), typeSel,
-        h('span', { class: 'muted' }, '⏱'), tIn, h('span', { class: 'muted' }, 'giây'),
-        isScored(q) ? h('span', { class: 'muted' }, '⭐') : null, isScored(q) ? pIn : null, isScored(q) ? h('span', { class: 'muted' }, 'điểm') : null,
         ok, h('div', { class: 'grow' }),
         h('button', { class: 'btn sm go', title: 'Chạy ngay câu này', onclick: () => startQ(Qs().findIndex(x => x.id === q.id)) }, '▶'),
         h('button', { class: 'btn sm ghost', title: 'Lên', onclick: () => move(-1) }, '↑'), h('button', { class: 'btn sm ghost', title: 'Xuống', onclick: () => move(1) }, '↓'),
@@ -2406,7 +2425,7 @@ function quizView(rid) {
           h('div', { class: 'row', style: { gap: '4px' } },
             h('button', { class: 'btn sm', onclick: async () => { const [f] = await pickFiles(); if (!f) return; try { toast('Đang tải ảnh…', 20000); const id = await saveImage(await fileToImage(f, 0, 0, 0.82, B.demo ? 900 : 1600)); const old = q.img; await upQ({ img: id }); if (old) B.deleteDoc('images/' + old).catch(() => {}); toast('Đã thêm ảnh'); } catch (e) { toast('Lỗi: ' + e.message, 4000); } } }, q.img ? '🖼 Đổi ảnh' : '🖼 Ảnh'),
             q.img ? h('button', { class: 'btn sm ghost', onclick: () => { const old = q.img; upQ({ img: null }); B.deleteDoc('images/' + old).catch(() => {}); } }, '✕') : null))),
-      body);
+      setRow, body);
     const syncVals = () => vals.forEach(([e, g]) => sync(e, g()));
     syncVals();
     return { el, syncVals };
@@ -2419,7 +2438,7 @@ function quizView(rid) {
     if (type === 'order') { nk.order = ch.map(c => c.id); ch = shuffle(ch); }
     if (type === 'number') { nk.num = ''; nk.tol = 0; }
     keys = { ...keys, [qid]: nk }; saveKeys();
-    saveQs(a => { const x = a.find(x => x.id === qid); if (!x) return; x.type = type; if (ch) x.choices = ch; else delete x.choices; if (!QTYPES[type].scored) x.points = 0; else if (!x.points) x.points = 1000; });
+    saveQs(a => { const x = a.find(x => x.id === qid); if (!x) return; x.type = type; if (ch) x.choices = ch; else delete x.choices; if (!QTYPES[type].scored) { x.points = 0; delete x.speed; if (x.liveShow === undefined) x.liveShow = true; } else { if (!x.points) x.points = R().qPointsDef ?? 1000; if (x.speed === undefined) x.speed = R().speed !== false; } if (type !== 'multi') delete x.partial; else if (x.partial === undefined) x.partial = false; });
   }
   function syncQs() {
     const qs = Qs(); qTitle.textContent = `Câu hỏi (${qs.length})`;
@@ -2466,7 +2485,7 @@ function quizView(rid) {
 
   function syncAll() {
     const r = R();
-    sync(fTitle, r.title); sync(fTime, r.qTimeDef ?? 20); sync(fSpeed, r.speed === false ? 'off' : 'on'); sync(fBoardN, r.boardN || 10); sync(fTopN, r.topN || 3);
+    sync(fTitle, r.title); sync(fTime, r.qTimeDef ?? 20); sync(fPts, r.qPointsDef ?? 1000); sync(fSpeed, r.speed === false ? 'off' : 'on'); sync(fBoardN, r.boardN || 10); sync(fTopN, r.topN || 3);
     rEditor.refresh();
     const idm = effIdentity(A.config, r); sync(fId, idm); sync(fWall, effWall(A.config, r) ? 'on' : 'off');
     if (codes) { codes.el.classList.toggle('hidden', idm !== 'code'); if (idm === 'code') codes.start(); }
@@ -2546,7 +2565,7 @@ function renderQuizStage(P, ctx) {
   if (ctx.mode() === 'quiz' && results.firstChild?.dataset.sig === sig) return;
   ctx.setMode('quiz');
   const box = h('div', { class: 'qp' }); box.dataset.sig = sig;
-  box.append(h('div', { class: 'qp-meta' }, `${QTYPES[q.type]?.icon} ${QTYPES[q.type]?.label}` + (isScored(q) && q.points ? ` · ${fmtNum(q.points)} điểm` : '')), h('div', { class: 'qp-q', text: q.text || '' }));
+  box.append(h('div', { class: 'qp-meta' }, `${QTYPES[q.type]?.icon} ${QTYPES[q.type]?.label}` + (isScored(q) && q.points ? ` · ${fmtNum(q.points)} điểm` + ((q.speed ?? r.speed) === false ? '' : ' · ⚡ nhanh tay thêm điểm') : '')), h('div', { class: 'qp-q', text: q.text || '' }));
   const rev = ph === 'reveal', ans = r.qAns || {};
   const ch = qChoices(q);
   if (q.img && !(rev && ['text', 'cloud', 'rating'].includes(q.type))) { const im = h('img'); setImg(im, q.img); box.append(h('div', { class: 'qp-img' }, im)); }
@@ -2576,6 +2595,8 @@ function renderQuizStage(P, ctx) {
       if (lv?.close?.length) big.append(h('div', { class: 'qp-sub' }, '🎯 Gần nhất: ' + lv.close.map(x => `${x.n} (${fmtNum(x.v)})`).join(' · ')));
     } else big.append(h('div', { class: 'qp-sub' }, '🎯 Nhập con số dự đoán trên điện thoại'));
     box.append(big);
+  } else if (['cloud', 'text', 'rating'].includes(q.type) && !rev && q.liveShow === false) {
+    box.append(h('div', { class: 'qp-big' }, h('div', { class: 'qp-ans' }, `📨 ${lv?.n || 0}`), h('div', { class: 'qp-sub' }, 'câu trả lời đã gửi · kết quả sẽ hiện khi người dẫn bấm “Hiện kết quả”')));
   } else if (q.type === 'cloud') {
     const ws = lv?.words || [], mx = Math.max(1, ...ws.map(w => w.c));
     box.append(ws.length ? h('div', { class: 'qp-cloud' }, shuffleSeeded(ws, q.id).map((w, j) => h('span', { style: { fontSize: (1 + 2.6 * Math.sqrt(w.c / mx)) + 'em', color: j % 3 === 0 ? 'var(--accent)' : 'var(--text)', opacity: 0.65 + 0.35 * w.c / mx } }, w.w)))
@@ -2670,7 +2691,7 @@ function startQuiz(rid, V) {
   function qHead(q, r) {
     const qs = r.questions || []; const im = q.img ? h('img', { class: 'qv-img' }) : null;
     if (im) loadImage(q.img).then(d => { if (d) im.src = d; });
-    return [h('div', { class: 'qv-no' }, `Câu ${(r.qi ?? 0) + 1}/${qs.length} · ${QTYPES[q.type]?.icon} ${QTYPES[q.type]?.label}`), h('div', { class: 'qv-q', text: q.text || '' }), im];
+    return [h('div', { class: 'qv-no' }, `Câu ${(r.qi ?? 0) + 1}/${qs.length} · ${QTYPES[q.type]?.icon} ${QTYPES[q.type]?.label}` + (isScored(q) && q.points ? ` · ⭐ ${fmtNum(q.points)}` + ((q.speed ?? r.speed) === false ? '' : ' ⚡') : '')), h('div', { class: 'qv-q', text: q.text || '' }), im];
   }
   function answerUI(q) {
     const ch = qChoices(q);
