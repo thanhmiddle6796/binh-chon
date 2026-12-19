@@ -2245,7 +2245,7 @@ function quizView(rid) {
   const bNext = h('button', { class: 'btn go', style: { fontSize: '16px', padding: '11px 18px' }, onclick: () => nextAct()?.fn() });
   const bTime = h('button', { class: 'btn', onclick: () => { const r = R(); if (qIsOpen(r) && r.qTime > 0) upd({ qTime: r.qTime + 10 }); } }, '+10 giây');
   const bStopQ = h('button', { class: 'btn stop', onclick: () => reveal() }, '■ Dừng nhận trả lời');
-  const bBoard = h('button', { class: 'btn', onclick: showBoard }, '🏆 Bảng xếp hạng');
+  const bBoard = h('button', { class: 'btn primary', style: { fontSize: '16px', padding: '11px 18px' }, onclick: showBoard }, '🏆 Hiện bảng xếp hạng');
   const bFinal = h('button', { class: 'btn', onclick: () => { if (confirm(`Kết thúc đố vui và vinh danh Top ${topNOf()}?`)) finish(); } }, '🏁 Kết thúc & vinh danh');
   const bLobby = h('button', { class: 'btn ghost', onclick: () => upd({ qState: 'lobby' }) }, '⏸ Về màn chờ');
   const bLive = h('button', { class: 'btn', onclick: () => {
@@ -2288,7 +2288,6 @@ function quizView(rid) {
     if (ph === 'lobby') return { t: i < 0 ? '▶ Bắt đầu câu 1' : `▶ Tiếp tục: câu ${Math.min(i + 2, qs.length)}`, fn: () => startQ(i < 0 ? 0 : Math.min(i + 1, qs.length - 1)) };
     if (ph === 'question') return { t: isScored(q) ? '✅ Hiện đáp án' : '📊 Hiện kết quả', fn: reveal };
     if (ph === 'reveal') {
-      if (isScored(q) || (r.qRevealed || []).some(id => isScored(qs.find(x => x.id === id)))) return { t: '🏆 Bảng xếp hạng', fn: showBoard };
       return last ? { t: `🏁 Vinh danh Top ${topNOf()}`, fn: finish } : { t: `▶ Câu tiếp theo (${i + 2}/${qs.length})`, fn: () => startQ(i + 1) };
     }
     if (ph === 'board') return last ? { t: `🏁 Vinh danh Top ${topNOf()}`, fn: finish } : { t: `▶ Câu tiếp theo (${i + 2}/${qs.length})`, fn: () => startQ(i + 1) };
@@ -2506,7 +2505,7 @@ function quizView(rid) {
     const n = nextAct(); bNext.classList.toggle('hidden', !n); if (n) bNext.textContent = n.t;
     bStopQ.classList.toggle('hidden', !(ph === 'question' && open)); bTime.classList.toggle('hidden', !(ph === 'question' && open && r.qTime > 0));
     if (ph === 'question' && !open && n) bNext.textContent = '⏰ Hết giờ — ' + n.t;
-    bBoard.classList.toggle('hidden', !(ph === 'reveal' && n?.fn !== showBoard && (r.qRevealed || []).length));
+    bBoard.classList.toggle('hidden', !(ph === 'reveal' && (r.qRevealed || []).some(id => isScored(qs.find(x => x.id === id)))));
     bFinal.classList.toggle('hidden', !['reveal', 'board'].includes(ph) || n?.fn === finish);
     bLobby.classList.toggle('hidden', !['reveal', 'board'].includes(ph));
     preRow.classList.toggle('hidden', ph !== 'lobby');
