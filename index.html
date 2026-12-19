@@ -2645,10 +2645,14 @@ function startQuiz(rid, V) {
   let my = {}; // qid -> answer v đã gửi
   let draft = null, busy = false, viewKey = '', scores = null, podT = [];
   const ansPath = qid => `rounds/${rid}/answers/${qid}_${V.key}`;
+  // Câu trả lời đã gửi được nhớ theo từng lần chạy câu hỏi (qOpened), để sau khi admin bấm "Chơi lại từ đầu" khách trả lời lại được
+  const mk = q => q.id + '@' + ((V.round && V.round.qOpened) || {})[q.id];
+  const fetched = new Set();
   async function loadMine(q) {
-    if (!q || q.id in my) return;
-    const d = await B.getDoc(ansPath(q.id)).catch(() => null);
-    if (d && !(q.id in my)) { my[q.id] = d.v; render(); }
+    const k = q && mk(q); if (!q || k in my || fetched.has(k)) return;
+    fetched.add(k);
+    const d = await B.getDoc(ansPath(q.id)).catch(() => { fetched.delete(k); return null; });
+    if (d && !(k in my)) { my[k] = d.v; render(); }
   }
   async function submit(q, v) {
     if (busy) return; const r = V.round;
@@ -2656,8 +2660,8 @@ function startQuiz(rid, V) {
     busy = true; render();
     try {
       await B.setDoc(ansPath(q.id), { uid: V.uidOwner, key: V.key, name: (V.name || '').slice(0, 60), qid: q.id, v, at: B.TS() });
-      my[q.id] = v; navigator.vibrate?.(25); toast('Đã gửi câu trả lời ✔');
-    } catch (e) { const d = await B.getDoc(ansPath(q.id)).catch(() => null); if (d) my[q.id] = d.v; else toast(/permission/i.test(e.code || e.message) ? 'Không gửi được: đã hết giờ hoặc bạn đã trả lời rồi' : 'Chưa gửi được, thử lại nhé (' + (e.code || e.message) + ')', 3500); }
+      my[mk(q)] = v; navigator.vibrate?.(25); toast('Đã gửi câu trả lời ✔');
+    } catch (e) { const d = await B.getDoc(ansPath(q.id)).catch(() => null); if (d) my[mk(q)] = d.v; else toast(/permission/i.test(e.code || e.message) ? 'Không gửi được: đã hết giờ hoặc bạn đã trả lời rồi' : 'Chưa gửi được, thử lại nhé (' + (e.code || e.message) + ')', 3500); }
     busy = false; draft = null; render();
   }
   const card = (...k) => h('div', { class: 'qv-card' }, ...k);
@@ -2714,7 +2718,7 @@ function startQuiz(rid, V) {
     const ph = quizPhase(r), q = curQ(r), ms = myScore(), open = qIsOpen(r);
     sPill.classList.toggle('hidden', !ms); if (ms) sPill.textContent = `⭐ ${fmtNum(ms[0])} · hạng ${ms[1]}`;
     if (q) loadMine(q);
-    const answered = q && q.id in my;
+    const answered = !!q && mk(q) in my;
     const key = JSON.stringify([ph, q?.id, open, answered, busy, r.qAns, ph === 'reveal' || ph === 'board' || ph === 'final' ? [ms, scores?.qid, scores?.top?.slice(0, 3)] : 0, ph === 'question' && !answered ? q : 0]);
     if (key === viewKey) return; viewKey = key;
     podT.forEach(clearTimeout); podT = [];
@@ -2736,16 +2740,16 @@ function startQuiz(rid, V) {
       if (!open) return main.replaceChildren(card(...qHead(q, r)), state('⏰', 'Hết giờ!', 'Chờ đáp án trên màn hình nhé.'));
       return main.replaceChildren(card(...qHead(q, r), answerUI(q)));
     }
-    if (ph === 'question') return main.replaceChildren(card(...qHead(q, r)), state('✅', 'Đã gửi câu trả lời!', `Bạn chọn: ${fmtMine(q, my[q.id])} · Chờ đáp án nhé.`));
+    if (ph === 'question') return main.replaceChildren(card(...qHead(q, r)), state('✅', 'Đã gửi câu trả lời!', `Bạn chọn: ${fmtMine(q, my[mk(q)])} · Chờ đáp án nhé.`));
     // reveal
-    if (!isScored(q)) return main.replaceChildren(card(...qHead(q, r)), state('🙏', 'Cảm ơn ý kiến của bạn!', answered ? `Bạn trả lời: ${fmtMine(q, my[q.id])}` : 'Kết quả đang hiện trên màn hình lớn.'));
+    if (!isScored(q)) return main.replaceChildren(card(...qHead(q, r)), state('🙏', 'Cảm ơn ý kiến của bạn!', answered ? `Bạn trả lời: ${fmtMine(q, my[mk(q)])}` : 'Kết quả đang hiện trên màn hình lớn.'));
     if (!answered) return main.replaceChildren(card(...qHead(q, r)), state('😶', 'Bạn chưa trả lời câu này', 'Cố gắng ở câu sau nhé!', 'qv-bad'));
     const fresh = scores && scores.qid === q.id ? ms : null; // điểm của câu này đã được công bố chưa
-    const okFlag = fresh ? fresh[3] === 1 : localCheck(q, my[q.id], r.qAns);
+    const okFlag = fresh ? fresh[3] === 1 : localCheck(q, my[mk(q)], r.qAns);
     main.replaceChildren(card(...qHead(q, r)), h('div', { class: 'qv-card ' + (okFlag ? 'qv-ok' : 'qv-bad') }, h('div', { class: 'qv-state' },
       h('div', { class: 'big' }, okFlag ? '🎉' : (fresh && fresh[2] > 0 ? '👍' : '😅')), h('div', { class: 't1' }, okFlag ? 'Chính xác!' : (fresh && fresh[2] > 0 ? 'Gần đúng!' : 'Chưa đúng rồi')),
       fresh ? h('div', { class: 'qv-gain' }, '+' + fmtNum(fresh[2])) : null,
-      h('div', { class: 't2' }, `Bạn: ${fmtMine(q, my[q.id])}`), !okFlag ? h('div', { class: 't2' }, 'Đáp án: ' + ansText(q, r.qAns)) : null,
+      h('div', { class: 't2' }, `Bạn: ${fmtMine(q, my[mk(q)])}`), !okFlag ? h('div', { class: 't2' }, 'Đáp án: ' + ansText(q, r.qAns)) : null,
       fresh ? h('div', { class: 't2' }, `Tổng ${fmtNum(fresh[0])} điểm · hạng ${fresh[1]}`) : null)));
   }
   const ansText = (q, a) => { a = a || {}; if (q.type === 'short') return (a.accept || [])[0] || ''; if (q.type === 'number') return fmtNum(a.num) + (a.tol ? ` (±${fmtNum(a.tol)})` : ''); if (q.type === 'order') return fmtMine(q, a.order || []); return fmtMine(q, a.correct); };
