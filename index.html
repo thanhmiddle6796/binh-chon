@@ -81,8 +81,13 @@ body.admin-body #bg{display:none}
 .qr-link{font-size:12px;word-break:break-all;color:var(--ui-muted);text-align:center}
 .opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
 .opt{background:var(--ui-panel2);border:1px solid var(--ui-line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:8px}
-.opt-img{position:relative;aspect-ratio:9/16;border-radius:9px;overflow:hidden;background:#0c0d10;cursor:pointer;display:grid;place-items:center;color:var(--ui-muted);font-size:13px}
+.opt-img{position:relative;aspect-ratio:var(--ar,9/16);border-radius:9px;overflow:hidden;background:#0c0d10;cursor:pointer;display:grid;place-items:center;color:var(--ui-muted);font-size:13px}
 .opt-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.txt-tile{position:absolute;inset:0;display:grid;place-items:center;padding:8%;text-align:center;font-family:var(--font-title);font-weight:800;line-height:1.15;color:#fff;word-break:break-word;overflow:hidden;background:linear-gradient(135deg,color-mix(in srgb,var(--accent,#e2336b) 70%,#000),color-mix(in srgb,var(--accent,#e2336b) 25%,#111))}
+.opt-text .col-img,.opt-text .b-img,.opt-text .opt-img,.opt-text .img-only{display:none!important}
+.opt-text .pod .pn,.opt-text .tcard .tn,.opt-text .v-cap .n,.opt-text .v-rc .nm{display:none}
+.opt-text .v-card .ph{display:none}
+.tcard .txt-tile{align-content:start;padding-top:9%}
 .opt-img .cnt{position:absolute;top:6px;right:6px;background:#000b;color:#fff;font-weight:800;border-radius:8px;padding:3px 8px;font-size:13px}
 .opt input{width:100%;background:var(--ui-bg);border:1px solid var(--ui-line);color:var(--ui-text);border-radius:8px;padding:7px 9px;font-size:13px}
 .opt-actions{display:flex;justify-content:space-between}
@@ -135,7 +140,7 @@ body.present-body{overflow:hidden;cursor:default}
 .col-val{font-weight:800;font-size:1.5em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .col-val small{font-weight:600;font-size:.6em;opacity:.8;margin-left:.3em}
 .col-bar{width:62%;background:var(--accent);border-radius:.6vw .6vw 0 0;transition:height .8s cubic-bezier(.2,.8,.2,1);min-height:3px;box-shadow:0 0 30px color-mix(in srgb,var(--accent) 50%,transparent)}
-.col-img{width:min(100%,calc(52cqh*9/16));aspect-ratio:9/16;border-radius:.8vw;overflow:hidden;background:#0005;flex:none;position:relative}
+.col-img{width:min(100%,calc(52cqh*var(--arn,.5625)));aspect-ratio:var(--ar,9/16);border-radius:.8vw;overflow:hidden;background:#0005;flex:none;position:relative}
 .col-img img{width:100%;height:100%;object-fit:cover;display:block}
 .col-name{font-weight:700;font-size:1em;text-align:center;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:2.4em}
 .col.win .col-img{outline:.35vw solid var(--accent);box-shadow:0 0 40px var(--accent)}
@@ -143,7 +148,7 @@ body.present-body{overflow:hidden;cursor:default}
 .bars{position:absolute;inset:0}
 .brow{position:absolute;left:0;right:0;display:flex;align-items:center;gap:1vw;transition:top .7s cubic-bezier(.2,.8,.2,1);padding:.35vh 0}
 .b-rank{width:2.2em;text-align:center;font-weight:800;font-size:1.1em;opacity:.85;flex:none}
-.b-img{height:100%;aspect-ratio:9/16;border-radius:.5vw;overflow:hidden;background:#0005;flex:none}
+.b-img{height:100%;aspect-ratio:var(--ar,9/16);border-radius:.5vw;overflow:hidden;background:#0005;flex:none}
 .b-img img{width:100%;height:100%;object-fit:cover;display:block}
 .b-name{width:22%;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
 .b-track{flex:1;height:58%;background:#ffffff1f;border-radius:99px;overflow:hidden;position:relative}
@@ -153,7 +158,7 @@ body.present-body{overflow:hidden;cursor:default}
 .brow.win .b-fill{box-shadow:0 0 24px var(--accent)}
 .thumbs{position:absolute;inset:0;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:1.4vw;overflow:hidden}
 .thumb-card{display:flex;flex-direction:column;align-items:center;gap:.6vh}
-.thumb-card .ti{aspect-ratio:9/16;border-radius:.8vw;overflow:hidden;background:#0005}
+.thumb-card .ti{aspect-ratio:var(--ar,9/16);border-radius:.8vw;overflow:hidden;background:#0005}
 .thumb-card .ti img{width:100%;height:100%;object-fit:cover;display:block}
 .thumb-card .tn{font-weight:700;text-align:center;font-size:.95em;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pres{position:fixed;inset:3.2vh 3vw;font-size:calc(min(1.45vw,2.6vh)*var(--scale))}
@@ -197,7 +202,7 @@ body.voter-body{overflow:hidden;overscroll-behavior:none;position:fixed;inset:0;
 .v-banner{margin:2px 16px 6px;padding:9px 12px;border-radius:12px;background:#0008;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-size:.85em;text-align:center}
 .v-track{flex:1;display:flex;align-items:center;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;gap:14px;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x;min-height:0}
 .v-track::-webkit-scrollbar{display:none}
-.v-card{flex:0 0 var(--cw,70vw);aspect-ratio:9/16;width:var(--cw,70vw);scroll-snap-align:center;scroll-snap-stop:always;position:relative;border-radius:22px;overflow:hidden;background:#0006;box-shadow:0 14px 40px #0008;transition:transform .25s,opacity .25s;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.v-card{flex:0 0 var(--cw,70vw);aspect-ratio:var(--ar,9/16);width:var(--cw,70vw);scroll-snap-align:center;scroll-snap-stop:always;position:relative;border-radius:22px;overflow:hidden;background:#0006;box-shadow:0 14px 40px #0008;transition:transform .25s,opacity .25s;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .v-card.dim{transform:scale(.92);opacity:.6}
 .v-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none}
 .v-card .ph{position:absolute;inset:0;display:grid;place-items:center;font-size:2.6em;opacity:.35}
@@ -215,7 +220,7 @@ body.voter-body{overflow:hidden;overscroll-behavior:none;position:fixed;inset:0;
 .v-rc{display:flex;flex-direction:column;align-items:center;gap:5px;opacity:0;transform:translateY(40px) scale(.6)}
 .v-rc.in{animation:vResIn .75s cubic-bezier(.2,1.4,.4,1) forwards}
 @keyframes vResIn{to{opacity:1;transform:none}}
-.v-rc .im{position:relative;width:var(--w);aspect-ratio:9/16;border-radius:14px;overflow:hidden;background:#0006 center/cover no-repeat;box-shadow:0 10px 30px #0008}
+.v-rc .im{position:relative;width:var(--w);aspect-ratio:var(--ar,9/16);border-radius:14px;overflow:hidden;background:#0006 center/cover no-repeat;box-shadow:0 10px 30px #0008}
 .v-rc.r1 .im{box-shadow:0 0 0 3px var(--accent),0 0 34px var(--accent)}
 .v-rc .md{position:absolute;top:6px;left:6px;font-size:calc(var(--w)*.17);line-height:1;filter:drop-shadow(0 2px 4px #0009)}
 .v-rc .nm{width:calc(var(--w) + 24px);text-align:center;font-weight:700;font-size:.78em;line-height:1.25;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
@@ -284,7 +289,7 @@ body.present-body.idle{cursor:none}
 /* Màn chiếu: đề cử theo tầng */
 .tiers{position:absolute;inset:0}
 .tcard{position:absolute;animation:tIn .7s both}
-.tcard .ti{position:relative;width:100%;aspect-ratio:9/16;border-radius:.7vw;overflow:hidden;background:#0005;box-shadow:0 12px 34px #000a}
+.tcard .ti{position:relative;width:100%;aspect-ratio:var(--ar,9/16);border-radius:.7vw;overflow:hidden;background:#0005;box-shadow:0 12px 34px #000a}
 .tcard img{width:100%;height:100%;object-fit:cover;display:block}
 .tcard .tn{position:absolute;left:0;right:0;top:0;padding:.5em .5em 1.4em;background:linear-gradient(#000c,transparent);color:#fff;font-weight:800;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--font-title)}
 @keyframes tIn{from{opacity:0;transform:translateY(40px) scale(.95)}to{opacity:1;transform:none}}
@@ -292,7 +297,7 @@ body.present-body.idle{cursor:none}
 .lb{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .lb-row{display:flex;justify-content:center;align-items:flex-end}
 .pod{display:flex;flex-direction:column;align-items:center;flex:none;animation:podIn .9s cubic-bezier(.2,1.3,.4,1) both}
-.pod .pi{position:relative;aspect-ratio:9/16;border-radius:.6em;overflow:hidden;background:#0005;box-shadow:0 12px 34px #000a}
+.pod .pi{position:relative;aspect-ratio:var(--ar,9/16);border-radius:.6em;overflow:hidden;background:#0005;box-shadow:0 12px 34px #000a}
 .pod .pi img{width:100%;height:100%;object-fit:cover;display:block}
 .pod .md{position:absolute;top:.25em;left:.25em;font-size:1.9em;line-height:1;filter:drop-shadow(0 2px 6px #000c)}
 .pod .md.n{font-size:1em;font-weight:900;background:#000b;color:#fff;border-radius:99px;padding:.25em .6em}
@@ -676,8 +681,19 @@ async function fileToImage(file, w, h, quality = 0.82, max = 1920) {
     return out;
   } finally { URL.revokeObjectURL(url); }
 }
-// Ảnh lựa chọn: lưu ảnh gốc (để cắt lại) + ảnh đã cắt 9:16
-const OUT_W = B.demo ? 360 : 540, OUT_H = B.demo ? 640 : 960;
+// Kiểu hiển thị lựa chọn của lượt bình chọn: 'tall' = chữ + ảnh 9:16, 'wide' = chữ + ảnh 16:9, 'text' = chỉ chữ
+const optMode = r => r && ['text', 'wide'].includes(r.optView) ? r.optView : 'tall';
+const optAR = r => optMode(r) === 'tall' ? 9 / 16 : 16 / 9; // tỉ lệ rộng/cao của thẻ lựa chọn
+const optImg = (o, r) => { const m = optMode(r); return m === 'text' ? null : m === 'wide' ? (o.imgW || null) : (o.img || null); };
+const optCropKey = r => optMode(r) === 'wide' ? ['imgW', 'cropW'] : ['img', 'crop'];
+function setOptVars(el, r, phoneText) {
+  const m = optMode(r), ar = m === 'tall' ? '9/16' : (m === 'text' && phoneText) ? '4/5' : '16/9';
+  el.style.setProperty('--ar', ar); el.style.setProperty('--arn', String(m === 'tall' ? 9 / 16 : (m === 'text' && phoneText) ? 0.8 : 16 / 9));
+  el.classList.toggle('opt-text', m === 'text'); el.classList.toggle('opt-wide', m === 'wide');
+}
+const txtTile = (name, fs) => h('div', { class: 'txt-tile', style: fs ? { fontSize: fs } : {}, text: name || '' });
+// Ảnh lựa chọn: lưu ảnh gốc (để cắt lại) + ảnh đã cắt theo khung (9:16 và 16:9)
+const OUT_L = B.demo ? 640 : 960, OUT_S = B.demo ? 360 : 540;
 const makeSource = f => B.demo ? fileToImage(f, 0, 0, 0.7, 900) : fileToImage(f, 0, 0, 0.85, 1600);
 const loadImgEl = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Không đọc được ảnh (hãy dùng JPG/PNG/WebP)')); i.src = src; });
 function canvasJPEG(c, q = 0.82) { let out = c.toDataURL('image/jpeg', q); while (out.length > 900000 && q > 0.35) { q -= 0.1; out = c.toDataURL('image/jpeg', q); } return out; }
@@ -693,32 +709,33 @@ async function fileToPNG(file, max = 1600) {
   } finally { URL.revokeObjectURL(url); }
 }
 // Khung cắt: toạ độ tính theo đơn vị "chiều cao khung" (khung 9:16 cao = 1)
-const coverScale = img => Math.max((9 / 16) / img.naturalWidth, 1 / img.naturalHeight);
-const containScale = img => Math.min((9 / 16) / img.naturalWidth, 1 / img.naturalHeight);
-function renderCrop(img, cr) {
+const coverScale = (img, ar = 9 / 16) => Math.max(ar / img.naturalWidth, 1 / img.naturalHeight);
+const containScale = (img, ar = 9 / 16) => Math.min(ar / img.naturalWidth, 1 / img.naturalHeight);
+function renderCrop(img, cr, ar = 9 / 16) {
+  const OUT_W = ar < 1 ? OUT_S : OUT_L, OUT_H = ar < 1 ? OUT_L : OUT_S;
   const c = document.createElement('canvas'); c.width = OUT_W; c.height = OUT_H; const g = c.getContext('2d');
   g.fillStyle = '#000'; g.fillRect(0, 0, OUT_W, OUT_H); g.imageSmoothingQuality = 'high';
   g.translate(OUT_W / 2 + cr.x * OUT_H, OUT_H / 2 + cr.y * OUT_H); g.rotate(cr.rot * Math.PI / 180);
   g.scale(cr.s * OUT_H * (cr.flip || 1), cr.s * OUT_H); g.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
   return canvasJPEG(c, B.demo ? 0.72 : 0.76);
 }
-async function autoCrop(src) { const img = await loadImgEl(src); const cr = { x: 0, y: 0, s: coverScale(img), rot: 0, flip: 1 }; return { data: renderCrop(img, cr), crop: cr }; }
+async function autoCrop(src, ar = 9 / 16) { const img = await loadImgEl(src); const cr = { x: 0, y: 0, s: coverScale(img, ar), rot: 0, flip: 1 }; return { data: renderCrop(img, cr, ar), crop: cr }; }
 
 // Trình cắt ảnh tự do (kéo · phóng to/thu nhỏ · xoay · lật) theo khung 9:16
-async function openCropper(src, initial) {
+async function openCropper(src, initial, ar = 9 / 16) {
   const img = await loadImgEl(src);
-  const cover = coverScale(img);
+  const cover = coverScale(img, ar);
   const st = { x: 0, y: 0, s: cover, rot: 0, flip: 1, ...(initial || {}) };
   return new Promise(resolve => {
     const pic = h('img', { class: 'crop-img', src, draggable: 'false' });
     pic.style.width = img.naturalWidth + 'px'; pic.style.height = img.naturalHeight + 'px';
-    const frame = h('div', { class: 'crop-frame' }, h('span', {}, 'Khung 9:16'));
+    const frame = h('div', { class: 'crop-frame' }, h('span', {}, ar < 1 ? 'Khung 9:16' : 'Khung 16:9'));
     const stage = h('div', { class: 'crop-stage' }, pic, frame);
     const zoom = h('input', { type: 'range', min: -2, max: 3, step: 0.01 });
     const rot = h('input', { type: 'range', min: -180, max: 180, step: 0.5 });
     const rotVal = h('span', { style: { width: '44px' } });
     const close = v => { window.removeEventListener('resize', layout); document.removeEventListener('keydown', key); modal.remove(); resolve(v); };
-    const apply = () => close({ data: renderCrop(img, st), crop: { ...st } });
+    const apply = () => close({ data: renderCrop(img, st, ar), crop: { ...st } });
     const modal = h('div', { class: 'crop-modal' }, stage,
       h('div', { class: 'crop-bar' },
         h('label', {}, '🔍 Thu phóng', zoom), h('label', {}, '⟳ Xoay', rot, rotVal),
@@ -726,7 +743,7 @@ async function openCropper(src, initial) {
         h('button', { class: 'btn sm', onclick: () => { st.rot = ((st.rot + 90 + 540) % 360) - 180; draw(); } }, '⟳ 90°'),
         h('button', { class: 'btn sm', onclick: () => { st.flip = -st.flip; draw(); } }, '⇋ Lật ngang'),
         h('button', { class: 'btn sm', onclick: () => { st.s = cover; st.x = st.y = 0; draw(); } }, 'Phủ kín khung'),
-        h('button', { class: 'btn sm', onclick: () => { st.s = containScale(img); st.x = st.y = 0; draw(); } }, 'Hiện toàn ảnh'),
+        h('button', { class: 'btn sm', onclick: () => { st.s = containScale(img, ar); st.x = st.y = 0; draw(); } }, 'Hiện toàn ảnh'),
         h('button', { class: 'btn sm ghost', onclick: () => { Object.assign(st, { x: 0, y: 0, s: cover, rot: 0, flip: 1 }); draw(); } }, 'Đặt lại'),
         h('div', { class: 'grow' }),
         h('button', { class: 'btn', onclick: () => close(null) }, 'Huỷ'),
@@ -736,7 +753,7 @@ async function openCropper(src, initial) {
     let fh = 1, cx = 0, cy = 0;
     function layout() {
       const W = stage.clientWidth, H = stage.clientHeight;
-      fh = Math.max(50, Math.min(H - 70, (W - 40) * 16 / 9)); const fw = fh * 9 / 16;
+      fh = Math.max(50, Math.min(H - 70, (W - 40) / ar)); const fw = fh * ar;
       cx = W / 2; cy = H / 2 + 10;
       Object.assign(frame.style, { width: fw + 'px', height: fh + 'px', left: (cx - fw / 2) + 'px', top: (cy - fh / 2) + 'px' });
       pic.style.left = (cx - img.naturalWidth / 2) + 'px'; pic.style.top = (cy - img.naturalHeight / 2) + 'px';
@@ -978,7 +995,7 @@ async function createRound(kind) {
   const last = sortedRounds().slice(-1)[0];
   const base = { maxVotes: 1, duration: 60, layout: 'auto', topN: 3, showQR: true, showResults: true };
   const copy = {};
-  if (last) for (const k of ['maxVotes', 'duration', 'layout', 'topN', 'showQR', 'showResults', 'titleSize', 'titleX', 'titleY']) if (last[k] !== undefined) copy[k] = last[k];
+  if (last) for (const k of ['maxVotes', 'duration', 'layout', 'topN', 'showQR', 'showResults', 'titleSize', 'titleX', 'titleY', 'optView']) if (last[k] !== undefined) copy[k] = last[k];
   await B.setDoc('rounds/' + id, { ...base, ...copy, title: 'Lượt bình chọn ' + n, allowStack: true, status: 'draft', openedAt: null, preView: 'tiers', options: [],
     theme: effTheme(A.theme, last), identity: effIdentity(A.config, last), wallEnabled: effWall(A.config, last), createdAt: B.TS() });
   select(id);
@@ -1068,6 +1085,22 @@ function roundView(rid) {
   const fLayout = h('select', { onchange: e => upd({ layout: e.target.value }) },
     h('option', { value: 'auto' }, 'Tự động'), h('option', { value: 'columns' }, 'Cột dọc kèm ảnh'), h('option', { value: 'bars' }, 'Thanh ngang xếp hạng'));
   const fTop = h('input', { type: 'number', min: 0, max: 999, onchange: e => upd({ topN: Math.max(0, Math.round(+e.target.value || 0)) }) });
+  const fView = h('select', { onchange: e => setView(e.target.value) },
+    h('option', { value: 'text' }, '🔤 Chỉ chữ'), h('option', { value: 'tall' }, '📱 Chữ + ảnh dọc 9:16'), h('option', { value: 'wide' }, '🖥 Chữ + ảnh ngang 16:9'));
+  async function setView(v) {
+    await upd({ optView: v }); A.rounds[rid] = { ...R(), optView: v };
+    if (v === 'text') return;
+    // tạo sẵn khung còn thiếu từ ảnh gốc (ảnh 16:9 cho lượt cũ chỉ có ảnh 9:16 và ngược lại)
+    const [ik, ck] = optCropKey(R()), ar = optAR(R());
+    const need = (R().options || []).filter(o => !o[ik] && (o.src || o.img));
+    if (!need.length) return;
+    toast(`Đang tạo khung ${v === 'wide' ? '16:9' : '9:16'} cho ${need.length} ảnh…`, 60000);
+    for (const o of need) {
+      try { const src = await loadImage(o.src || o.img); if (!src) continue; const { data, crop } = await autoCrop(src, ar); const id = await saveImage(data);
+        await saveOptions(a => { const x = a.find(x => x.id === o.id); if (x && !x[ik]) { x[ik] = id; x[ck] = crop; if (!x.src) x.src = o.img || o.imgW; } }); } catch (e) { }
+    }
+    toast(`Xong. Nhấp vào ảnh để căn chỉnh lại khung ${v === 'wide' ? '16:9' : '9:16'} nếu cần`, 3500);
+  }
   const tsLabel = h('span', { style: { minWidth: '46px', color: 'var(--ui-text)' } });
   const saveTS = debounce(v => upd({ titleSize: v }), 150);
   const fTSize = h('input', { type: 'range', min: 0.4, max: 3, step: 0.05, style: { flex: 1 }, oninput: e => { const v = +e.target.value; tsLabel.textContent = Math.round(v * 100) + '%'; lpRound = { ...R(), titleSize: v }; drawLayoutPreview(); saveTS(v); } });
@@ -1098,6 +1131,7 @@ function roundView(rid) {
         h('div', { class: 'row', style: { flexWrap: 'nowrap' } }, h('div', { style: { flex: 1, display: 'flex' } }, fTitle), thTitle, bTitleImg, bTitleRm)),
       h('label', { class: 'field' }, 'Số phiếu tối đa mỗi người', fMax),
       h('label', { class: 'field' }, 'Thời gian (phút : giây) — 0 = không giới hạn', h('div', { class: 'row', style: { flexWrap: 'nowrap' } }, fMin, ':', fSec)),
+      h('label', { class: 'field' }, 'Cách hiển thị các lựa chọn', fView),
       h('label', { class: 'field' }, 'Kiểu biểu đồ khi đang bầu', fLayout),
       h('label', { class: 'field' }, 'Bảng xếp hạng khi kết thúc: Top N (0 = tất cả)', fTop)),
     h('div', { style: { marginTop: '18px', paddingTop: '16px', borderTop: '1px solid var(--ui-line)', display: 'flex', gap: '20px', flexWrap: 'wrap', alignItems: 'flex-start' } },
@@ -1113,14 +1147,16 @@ function roundView(rid) {
 
   // --- Lựa chọn
   const optGrid = h('div', { class: 'opts' });
+  const optHelp = h('p', { class: 'muted', style: { marginTop: 0 } });
+  const optHelpText = r => optMode(r) === 'text' ? 'Chế độ chỉ chữ: điện thoại và màn chiếu hiện tên lựa chọn trên thẻ màu, không cần ảnh. Không giới hạn số lựa chọn.'
+    : `Ảnh mới được tự cắt giữa theo khung ${optMode(r) === 'wide' ? '16:9' : '9:16'} (hệ thống lưu sẵn cả 2 khung 9:16 và 16:9). Nhấp vào ảnh (hoặc ✂) để kéo, phóng to, xoay, lật ảnh trong khung. 🖼 để thay ảnh khác. Không giới hạn số lựa chọn.`;
   const optTitle = h('h3', { style: { margin: 0 } });
   const optCard = h('section', { class: 'card' },
     h('div', { class: 'row', style: { marginBottom: '14px' } }, optTitle, h('div', { class: 'grow' }),
       h('button', { class: 'btn', onclick: addOption }, '+ Thêm lựa chọn'),
-      h('button', { class: 'btn primary', onclick: addMany }, '🖼 Thêm nhiều ảnh cùng lúc')),
-    h('p', { class: 'muted', style: { marginTop: 0 } }, 'Ảnh mới được tự cắt giữa theo khung 9:16. Nhấp vào ảnh (hoặc ✂) để kéo, phóng to, xoay, lật ảnh trong khung. 🖼 để thay ảnh khác. Không giới hạn số lựa chọn.'),
-    optGrid);
-  const addTile = h('div', { class: 'add-tile' }, h('button', { class: 'btn', onclick: addOption }, '+ Lựa chọn'), h('button', { class: 'btn', onclick: addMany }, '🖼 Nhiều ảnh'));
+      h('button', { class: 'btn primary img-only', onclick: addMany }, '🖼 Thêm nhiều ảnh cùng lúc')),
+    optHelp, optGrid);
+  const addTile = h('div', { class: 'add-tile' }, h('button', { class: 'btn', onclick: addOption }, '+ Lựa chọn'), h('button', { class: 'btn img-only', onclick: addMany }, '🖼 Nhiều ảnh'));
   // --- Giao diện & người tham gia của lượt (mặc định theo thiết lập chung, có thể tuỳ chỉnh riêng)
   const rEditor = themeEditor({ get: () => effTheme(A.theme, R()), save: d => upd({ theme: { ...effTheme(A.theme, R()), ...d } }) });
   const fId = h('select', { onchange: e => upd({ identity: e.target.value }) },
@@ -1173,21 +1209,23 @@ function roundView(rid) {
     toast(`Đang xử lý ${files.length} ảnh…`, 60000);
     let ok = 0;
     for (const f of files) {
-      try { const src = await makeSource(f); const { data, crop } = await autoCrop(src);
-        const srcId = await saveImage(src), id = await saveImage(data); const name = f.name.replace(/\.[^.]+$/, '').slice(0, 60);
-        await saveOptions(o => o.push({ id: B.newId(), name, img: id, src: srcId, crop })); ok++; }
+      try { const src = await makeSource(f); const t = await autoCrop(src, 9 / 16), w = await autoCrop(src, 16 / 9);
+        const srcId = await saveImage(src), id = await saveImage(t.data), idW = await saveImage(w.data); const name = f.name.replace(/\.[^.]+$/, '').slice(0, 60);
+        await saveOptions(o => o.push({ id: B.newId(), name, img: id, src: srcId, crop: t.crop, imgW: idW, cropW: w.crop })); ok++; }
       catch (e) { toast(f.name + ': ' + e.message, 4000); }
     }
-    toast(`Đã thêm ${ok} lựa chọn — nhấp vào ảnh để căn chỉnh khung 9:16`, 3500);
+    toast(`Đã thêm ${ok} lựa chọn — nhấp vào ảnh để căn chỉnh khung ${optMode(R()) === 'wide' ? '16:9' : '9:16'}`, 3500);
   }
   // Chọn ảnh mới -> mở khung cắt 9:16
   async function changeImage(oid) {
     const [f] = await pickFiles(false); if (!f) return;
     try {
-      const src = await makeSource(f); const res = await openCropper(src, null); if (!res) return;
+      const ar = optAR(R()), [ik, ck] = optCropKey(R()), [ik2, ck2] = ik === 'img' ? ['imgW', 'cropW'] : ['img', 'crop'];
+      const src = await makeSource(f); const res = await openCropper(src, null, ar); if (!res) return;
       toast('Đang lưu ảnh…', 20000);
-      const srcId = await saveImage(src), id = await saveImage(res.data); let old = [];
-      await saveOptions(o => { const x = o.find(x => x.id === oid); if (x) { old = [x.img, x.src]; x.img = id; x.src = srcId; x.crop = res.crop; } });
+      const other = await autoCrop(src, 1 / ar);
+      const srcId = await saveImage(src), id = await saveImage(res.data), id2 = await saveImage(other.data); let old = [];
+      await saveOptions(o => { const x = o.find(x => x.id === oid); if (x) { old = [x.img, x.imgW, x.src]; x[ik] = id; x[ck] = res.crop; x[ik2] = id2; x[ck2] = other.crop; x.src = srcId; } });
       old.filter(Boolean).forEach(i => B.deleteDoc('images/' + i).catch(() => {}));
       toast('Đã cập nhật ảnh');
     } catch (e) { toast('Lỗi: ' + e.message, 4000); }
@@ -1195,14 +1233,16 @@ function roundView(rid) {
   // Cắt / căn chỉnh lại từ ảnh gốc
   async function recrop(oid) {
     const o = (R().options || []).find(x => x.id === oid); if (!o) return;
-    if (!o.img && !o.src) return changeImage(oid);
+    if (optMode(R()) === 'text') return;
+    if (!o.img && !o.src && !o.imgW) return changeImage(oid);
+    const ar = optAR(R()), [ik, ck] = optCropKey(R());
     try {
-      const src = await loadImage(o.src || o.img); if (!src) throw new Error('Không tải được ảnh gốc');
-      const res = await openCropper(src, o.src ? o.crop : null); if (!res) return;
+      const src = await loadImage(o.src || o.img || o.imgW); if (!src) throw new Error('Không tải được ảnh gốc');
+      const res = await openCropper(src, o.src ? o[ck] : null, ar); if (!res) return;
       toast('Đang lưu ảnh…', 20000);
-      const id = await saveImage(res.data); let old = null;
-      await saveOptions(a => { const x = a.find(x => x.id === oid); if (x) { old = x.img; x.img = id; x.crop = res.crop; if (!x.src) x.src = old; } });
-      if (old && o.src) B.deleteDoc('images/' + old).catch(() => {});
+      const id = await saveImage(res.data); let old = null, keepSrc = false;
+      await saveOptions(a => { const x = a.find(x => x.id === oid); if (x) { old = x[ik]; if (!x.src) { x.src = old; keepSrc = true; } x[ik] = id; x[ck] = res.crop; } });
+      if (old && !keepSrc) B.deleteDoc('images/' + old).catch(() => {});
       toast('Đã cập nhật khung ảnh');
     } catch (e) { toast('Lỗi: ' + e.message, 4000); }
   }
@@ -1214,29 +1254,31 @@ function roundView(rid) {
       seen.add(o.id);
       let c = cards.get(o.id);
       if (!c) {
-        const img = h('img', { alt: '' }); const cnt = h('span', { class: 'cnt' });
-        const ph = h('span', {}, '＋ Chọn ảnh 9:16');
+        const img = h('img', { alt: '' }); const cnt = h('span', { class: 'cnt' }); const cntT = h('div', { class: 'muted txt-only', style: { fontSize: '12px' } });
+        const ph = h('span', {}, '＋ Chọn ảnh');
         const nameIn = h('input', { type: 'text', placeholder: 'Tên lựa chọn' });
         const save = debounce(() => saveOptions(a => { const x = a.find(x => x.id === o.id); if (x) x.name = nameIn.value; }));
         nameIn.oninput = save;
         const bonusIn = A.cohost ? null : h('input', { type: 'number', min: 0, step: 1, placeholder: '0', value: bonus[o.id] || '', onchange: e => saveBonus(o.id, e.target.value) });
         const el = h('div', { class: 'opt' },
-          h('div', { class: 'opt-img', onclick: () => recrop(o.id), title: 'Nhấp để căn chỉnh / cắt khung 9:16' }, ph, img, cnt), nameIn,
+          h('div', { class: 'opt-img', onclick: () => recrop(o.id), title: 'Nhấp để căn chỉnh / cắt khung ảnh' }, ph, img, cnt), nameIn, cntT,
           bonusIn ? h('label', { class: 'opt-bonus', title: 'Phiếu cơ cấu: cộng thẳng vào tổng phiếu của lựa chọn này. Màn chiếu chỉ hiện tổng, không ghi riêng.' }, '➕ Cộng thêm', bonusIn) : null,
           h('div', { class: 'opt-actions' },
             h('button', { title: 'Lên trước', onclick: () => saveOptions(a => { const k = a.findIndex(x => x.id === o.id); if (k > 0) [a[k - 1], a[k]] = [a[k], a[k - 1]]; }) }, '◀'),
-            h('button', { title: 'Đổi ảnh khác', onclick: () => changeImage(o.id) }, '🖼'),
-            h('button', { title: 'Cắt / căn chỉnh khung 9:16', onclick: () => recrop(o.id) }, '✂'),
-            h('button', { title: 'Xoá', onclick: () => { if (confirm('Xoá lựa chọn này?')) { const im = o.img; saveOptions(a => { const k = a.findIndex(x => x.id === o.id); if (k >= 0) { const x = a.splice(k, 1)[0]; [x.img, x.src].filter(Boolean).forEach(i => B.deleteDoc('images/' + i).catch(() => {})); } }); } } }, '🗑'),
+            h('button', { class: 'img-only', title: 'Đổi ảnh khác', onclick: () => changeImage(o.id) }, '🖼'),
+            h('button', { class: 'img-only', title: 'Cắt / căn chỉnh khung ảnh', onclick: () => recrop(o.id) }, '✂'),
+            h('button', { title: 'Xoá', onclick: () => { if (confirm('Xoá lựa chọn này?')) { const im = o.img; saveOptions(a => { const k = a.findIndex(x => x.id === o.id); if (k >= 0) { const x = a.splice(k, 1)[0]; [x.img, x.imgW, x.src].filter(Boolean).forEach(i => B.deleteDoc('images/' + i).catch(() => {})); } }); } } }, '🗑'),
             h('button', { title: 'Ra sau', onclick: () => saveOptions(a => { const k = a.findIndex(x => x.id === o.id); if (k >= 0 && k < a.length - 1) [a[k + 1], a[k]] = [a[k], a[k + 1]]; }) }, '▶')));
-        c = { el, img, cnt, ph, nameIn, bonusIn, imgId: undefined }; cards.set(o.id, c);
+        c = { el, img, cnt, cntT, ph, nameIn, bonusIn, imgId: undefined }; cards.set(o.id, c);
       }
       sync(c.nameIn, o.name);
-      if (c.imgId !== o.img) {
-        c.imgId = o.img; c.img.removeAttribute('src'); c.img.classList.toggle('hidden', !o.img); c.ph.classList.toggle('hidden', !!o.img);
-        if (o.img) loadImage(o.img).then(d => { if (c.imgId === o.img && d) c.img.src = d; });
+      const im = optImg(o, R());
+      if (c.imgId !== im) {
+        c.imgId = im; c.img.removeAttribute('src'); c.img.classList.toggle('hidden', !im); c.ph.classList.toggle('hidden', !!im);
+        if (im) loadImage(im).then(d => { if (c.imgId === im && d) c.img.src = d; });
       }
-      c.cnt.textContent = cntLabel(o.id, tally(R(), A.ballots, bonus));
+      c.cnt.textContent = c.cntT.textContent = cntLabel(o.id, tally(R(), A.ballots, bonus));
+      c.cntT.classList.toggle('hidden', optMode(R()) !== 'text');
       if (optGrid.children[i] !== c.el) optGrid.insertBefore(c.el, optGrid.children[i] || null);
     });
     for (const [id, c] of cards) if (!seen.has(id)) { c.el.remove(); cards.delete(id); }
@@ -1248,7 +1290,8 @@ function roundView(rid) {
     if (titleImgShown !== (r.titleImg || '')) { const id = titleImgShown = r.titleImg || ''; thTitle.style.backgroundImage = ''; bTitleRm.disabled = !id;
       if (id) loadImage(id).then(d => { if (titleImgShown === id && d) thTitle.style.backgroundImage = `url("${d}")`; }); }
     sync(fMin, Math.floor((r.duration || 0) / 60)); sync(fSec, (r.duration || 0) % 60);
-    sync(fLayout, r.layout || 'auto'); sync(fTop, r.topN || 0);
+    sync(fLayout, r.layout || 'auto'); sync(fTop, r.topN || 0); sync(fView, optMode(r));
+    setOptVars(optCard, r); optHelp.textContent = optHelpText(r); syncOptions();
     sync(fTSize, clamp(r.titleSize, 0.4, 3, 1)); tsLabel.textContent = Math.round(clamp(r.titleSize, 0.4, 3, 1) * 100) + '%';
     { const { x, y } = titleXY(r); sync(fTX, String(x < 0.34 ? 0 : x > 0.66 ? 1 : 0.5)); sync(fTY, Math.round(y * 100));
       if (document.activeElement !== fTY) tyLabel.textContent = Math.round(y * 100) + '%'; }
@@ -1313,7 +1356,7 @@ function roundView(rid) {
     if (!confirm('Xoá hẳn lượt bình chọn này cùng toàn bộ phiếu và ảnh?')) return;
     const r = R();
     await B.deleteCol(`rounds/${rid}/ballots`); await B.deleteDoc(`rounds/${rid}/private/bonus`).catch(() => {}); await B.deleteCol(`rounds/${rid}/presence`).catch(() => {});
-    for (const o of r.options || []) [o.img, o.src].filter(Boolean).forEach(i => B.deleteDoc('images/' + i).catch(() => {}));
+    for (const o of r.options || []) [o.img, o.imgW, o.src].filter(Boolean).forEach(i => B.deleteDoc('images/' + i).catch(() => {}));
     if (r.titleImg) B.deleteDoc('images/' + r.titleImg).catch(() => {});
     if (A.live.roundId === rid) await B.setDoc('meta/live', { roundId: null }, true);
     await B.deleteDoc('rounds/' + rid);
@@ -1457,7 +1500,7 @@ function imageInUse(id) {
   if (!id) return false;
   if (A.cohost) return true; // co-host chỉ thấy lượt của mình — không tự xoá ảnh có thể đang dùng ở lượt khác
   if (A.theme.bg === id || A.theme.bgMobile === id) return true;
-  return Object.values(A.rounds || {}).some(r => r.theme && (r.theme.bg === id || r.theme.bgMobile === id) || r.titleImg === id || (r.options || []).some(o => o.img === id || o.src === id));
+  return Object.values(A.rounds || {}).some(r => r.theme && (r.theme.bg === id || r.theme.bgMobile === id) || r.titleImg === id || (r.options || []).some(o => o.img === id || o.imgW === id || o.src === id));
 }
 function themeEditor({ get, save }) {
   const sync = (el, v) => { if (document.activeElement !== el) el.value = v ?? ''; };
@@ -1625,17 +1668,18 @@ function presenter(fixedRid) {
   function renderTiers(opts) {
     if (lastMode !== 'tiers') { lastMode = 'tiers'; els.clear(); results.replaceChildren(h('div', { class: 'tiers' })); }
     const box = results.firstChild; const W = results.clientWidth, H = results.clientHeight;
-    const sig = JSON.stringify([opts.map(o => [o.id, o.name, o.img]), W, H]);
+    const r = P.round, AR = optAR(r), txt = optMode(r) === 'text';
+    const sig = JSON.stringify([opts.map(o => [o.id, o.name, optImg(o, r)]), W, H, optMode(r)]);
     if (box.dataset.sig === sig || !W || !H) return; box.dataset.sig = sig;
     const n = opts.length; if (!n) { box.replaceChildren(); return; }
     const S = 0.82, SHOW = 0.42, GAP = 0.14;
     let best = { w: 0 };
     for (let per = 1; per <= n; per++) {
       const k = Math.ceil(n / per); let sum = 0; for (let i = 1; i < k; i++) sum += Math.pow(S, i);
-      const w = Math.min(W / (per + (per - 1) * GAP), H / ((16 / 9) * (1 + SHOW * sum)));
+      const w = Math.min(W / (per + (per - 1) * GAP), H / ((1 / AR) * (1 + SHOW * sum)));
       if (w > best.w) best = { w, per, k };
     }
-    const { w, k } = best, hc = w * 16 / 9;
+    const { w, k } = best, hc = w / AR;
     const rows = Array.from({ length: k }, () => []);
     opts.forEach((o, i) => rows[Math.min(k - 1, Math.floor(i * k / n))].push(o));
     rows.reverse(); // sau khi đảo: rows[k-1] là nhóm đề cử đầu tiên → đứng ở hàng trước
@@ -1647,7 +1691,7 @@ function presenter(fixedRid) {
       if (i > 0) top -= ch * SHOW;
       const total = row.length * cw + (row.length - 1) * cw * GAP; let x = (W - total) / 2;
       row.forEach((o, j) => {
-        const img = h('img'); setImg(img, o.img);
+        const img = txt ? txtTile(o.name, '1.3em') : h('img'); if (!txt) setImg(img, optImg(o, r));
         cards.push(h('div', { class: 'tcard', style: { left: x + j * cw * (1 + GAP) + 'px', top: top + 'px', width: cw + 'px', zIndex: 100 - i, filter: i ? `brightness(${Math.pow(0.88, i)})` : '', fontSize: Math.max(10, cw * 0.075) + 'px', animationDelay: (i * 0.15 + j * 0.05) + 's' } },
           h('div', { class: 'ti' }, img, h('div', { class: 'tn', text: o.name }))));
       });
@@ -1661,7 +1705,8 @@ function presenter(fixedRid) {
     const top = sorted.slice(0, r.topN > 0 ? r.topN : sorted.length);
     if (lastMode !== 'board') { lastMode = 'board'; els.clear(); results.replaceChildren(h('div', { class: 'lb' })); }
     const box = results.firstChild; const W = results.clientWidth, H = results.clientHeight;
-    const sig = JSON.stringify([top.map(x => [x.o.id, x.v, x.o.name, x.o.img]), W, H]);
+    const AR = optAR(r), txt = optMode(r) === 'text';
+    const sig = JSON.stringify([top.map(x => [x.o.id, x.v, x.o.name, optImg(x.o, r)]), W, H, optMode(r)]);
     if (box.dataset.sig === sig || !W || !H || !top.length) return; box.dataset.sig = sig;
     const n = top.length, m = Math.max(0, n - 3), total = t.votes || 0;
     const R2 = 0.74, R3 = 0.6, LBL = 1.3; // chiều cao thẻ ≈ ảnh + nhãn tên
@@ -1670,9 +1715,9 @@ function presenter(fixedRid) {
     for (let k = 0; k < 8; k++) {
       const rows = [1, n >= 2 ? R2 : 0, m ? rr : 0].filter(Boolean);
       h1 = (H - gy * (rows.length - 1)) / (LBL * rows.reduce((a, b) => a + b, 0));
-      h1 = Math.min(h1, (W * 0.42) * 16 / 9);
-      if (n >= 2) h1 = Math.min(h1, (W - gx) / ((R2 + R3) * 9 / 16));
-      const podRest = Math.max(rr * h1 * 9 / 16, Math.max(H * 0.026, rr * h1 * 9 / 16 * 0.11) * 7.5);
+      h1 = Math.min(h1, (W * (AR < 1 ? 0.42 : 0.5)) / AR);
+      if (n >= 2) h1 = Math.min(h1, (W - gx * 2) / ((R2 + R3) * AR));
+      const podRest = Math.max(rr * h1 * AR, Math.max(H * 0.026, rr * h1 * AR * 0.11) * 7.5);
       if (m && podRest * m + gx * m > W) rr = Math.max(0.12, rr * 0.9); else break;
     }
     const medal = ['🥇', '🥈', '🥉'];
@@ -1681,8 +1726,8 @@ function presenter(fixedRid) {
     // đồng hạng: cùng số phiếu → cùng thứ hạng & huy chương
     const rankOf = i => { let k = i; while (k > 0 && top[k - 1].v === top[i].v) k--; return k; };
     const card = (x, rank, hImg) => { const shown = rankOf(rank);
-      const w = hImg * 9 / 16, img = h('img'); setImg(img, x.o.img);
-      const fs = Math.max(H * 0.026, w * 0.11), podW = Math.max(w, fs * 7.5); // khung nhãn rộng hơn ảnh nhỏ để tên không bị xuống dòng
+      const w = hImg * AR, img = txt ? txtTile(x.o.name, '1.5em') : h('img'); if (!txt) setImg(img, optImg(x.o, r));
+      const fs = Math.max(H * 0.026, Math.min(w, hImg) * 0.11 * (AR < 1 ? 1 : 1.15)), podW = Math.max(w, fs * 7.5); // khung nhãn rộng hơn ảnh nhỏ để tên không bị xuống dòng
       return h('div', { class: 'pod' + (shown === 0 && x.v > 0 ? ' p1' : ''), style: { width: podW + 'px', fontSize: fs + 'px', animationDelay: delayOf(rank) + 's', margin: `0 ${gx / 2}px` } },
         h('div', { class: 'pi', style: { width: w + 'px' } }, img, h('div', { class: 'md' + (shown < 3 ? '' : ' n') }, medal[shown] || '#' + (shown + 1))),
         h('div', { class: 'pn', text: x.o.name }),
@@ -1742,12 +1787,12 @@ function presenter(fixedRid) {
       applyTitleLayout(presEl, null); setTitle(title, null); sub.replaceChildren(); relayout(); timer.textContent = ''; voters.textContent = ''; qr.classList.add('hidden');
       hero(P.config.eventName); return;
     }
-    applyTitleLayout(presEl, r); setTitle(title, r);
+    applyTitleLayout(presEl, r); setTitle(title, r); setOptVars(presEl, r);
     if (r.kind === 'quiz') { tick(); relayout(); return renderQuizStage(P, { results, hero, qr, q1, sub, voters, setImg, renderWall, mode: () => lastMode, setMode: m => { if (lastMode !== m) { lastMode = m; els.clear(); } } }); }
     const wallMode = ph === 'draft' && r.preView === 'wall';
     const badge = { draft: ['draft', 'Sắp bắt đầu'], open: ['', 'Đang bình chọn'], ended: ['ended', 'Đã kết thúc bình chọn'] }[ph];
     const lim = (r.maxVotes || 1) > 1 ? `Mỗi người ${r.maxVotes} phiếu` : 'Mỗi người 1 phiếu';
-    sub.replaceChildren(h('span', { class: 'p-badge ' + badge[0] }, badge[1]), h('span', {}, wallMode ? '💬 Gửi lời chúc & thả cảm xúc từ điện thoại' : lim + ' · Chạm 2 lần vào ảnh để bình chọn'));
+    sub.replaceChildren(h('span', { class: 'p-badge ' + badge[0] }, badge[1]), h('span', {}, wallMode ? '💬 Gửi lời chúc & thả cảm xúc từ điện thoại' : lim + (optMode(r) === 'text' ? ' · Chạm 2 lần vào lựa chọn để bình chọn' : ' · Chạm 2 lần vào ảnh để bình chọn')));
     q1.textContent = wallMode ? 'Quét mã để gửi lời chúc' : 'Quét mã để bình chọn';
     qr.classList.toggle('hidden', r.showQR === false || !qr.dataset.ok);
     const t = tally(r, P.ballots, P.bonus);
@@ -1772,7 +1817,7 @@ function presenter(fixedRid) {
           e.el = h('div', { class: 'col' }, h('div', { class: 'col-wrap' }, e.val, e.bar), h('div', { class: 'col-img' }, e.img), e.name); els.set(x.o.id, e); }
         e.val.replaceChildren(String(x.v), h('small', {}, pct(x.v)));
         requestAnimationFrame(() => e.bar.style.height = (max ? x.v / max * 100 : 0) + '%');
-        e.name.textContent = x.o.name; setImg(e.img, x.o.img); e.el.classList.toggle('win', win(x));
+        e.name.textContent = x.o.name; setImg(e.img, optImg(x.o, r)); e.el.classList.toggle('win', win(x));
         if (box.children[k] !== e.el) box.insertBefore(e.el, box.children[k] || null);
       });
     } else {
@@ -1782,7 +1827,7 @@ function presenter(fixedRid) {
         if (!e) { e = { rank: h('div', { class: 'b-rank' }), img: h('img'), name: h('div', { class: 'b-name' }), fill: h('div', { class: 'b-fill', style: { width: '0%' } }), val: h('div', { class: 'b-val' }) };
           e.el = h('div', { class: 'brow' }, e.rank, h('div', { class: 'b-img' }, e.img), e.name, h('div', { class: 'b-track' }, e.fill), e.val); els.set(x.o.id, e); box.append(e.el); }
         e.el.style.top = rank * rowH + '%'; e.el.style.height = rowH + '%';
-        e.rank.textContent = '#' + (rank + 1); e.name.textContent = x.o.name; setImg(e.img, x.o.img);
+        e.rank.textContent = '#' + (rank + 1); e.name.textContent = x.o.name; setImg(e.img, optImg(x.o, r));
         e.val.replaceChildren(String(x.v), h('small', {}, pct(x.v)));
         requestAnimationFrame(() => e.fill.style.width = (max ? x.v / max * 100 : 0) + '%');
         e.el.classList.toggle('win', win(x));
@@ -1825,7 +1870,7 @@ async function voter(rid, uid) {
   B.watchDoc('meta/theme', d => { V.gTheme = d; V.applyEff(); });
   // tải trước lượt bình chọn + 2 ảnh đầu song song với cấu hình
   const roundP = B.getDoc('rounds/' + rid).catch(() => null);
-  roundP.then(r => (r?.options || []).slice(0, 2).forEach(o => loadImage(o.img)));
+  roundP.then(r => (r?.options || []).slice(0, 2).forEach(o => { const im = optImg(o, r); if (im) loadImage(im); }));
   const cfg = { ...DEF_CONFIG, ...((await Promise.race([B.getDoc('meta/config').catch(() => null), new Promise(r => setTimeout(() => r(null), 4000))])) || {}) };
   const r0 = await roundP; V.round0 = r0;
   V.config = cfg;
@@ -1942,15 +1987,17 @@ function startVoting(rid, V) {
       const vw = window.innerWidth, avail = resEl.clientHeight || window.innerHeight * 0.6;
       const two = items.length > 1;
       const reserve = 22 + 8 + (two ? 12 + 36 + 8 : 0) + 14;
-      const byH = (avail - reserve) / ((16 / 9) * (two ? 1.75 : 1));
+      const AR = optMode(r) === 'tall' ? 9 / 16 : 16 / 9;
+      const byH = (avail - reserve) / ((1 / AR) * (two ? 1.75 : 1)) * (AR > 1 ? AR * 0.75 : 1);
       const byW = two ? (vw - 24 - 16 - 2 * 24) / 1.3 : vw * 0.6;
-      return Math.max(70, Math.min(byH, byW, vw * 0.52, 280));
+      return Math.max(70, Math.min(byH, byW, vw * (AR > 1 ? 0.62 : 0.52), AR > 1 ? 340 : 280));
     };
     let w1 = fit();
     const medal = ['🥇', '🥈', '🥉'];
     const card = it => {
       const im = h('div', { class: 'im' }, h('span', { class: 'md' }, medal[it.rank - 1] || '🏅'));
-      if (it.o.img) loadImage(it.o.img).then(d => { if (d) im.style.backgroundImage = `url("${d}")`; });
+      const oi = optImg(it.o, r); if (oi) loadImage(oi).then(d => { if (d) im.style.backgroundImage = `url("${d}")`; });
+      if (optMode(r) === 'text') im.append(txtTile(it.o.name, '1.1em'));
       const el = h('div', { class: 'v-rc r' + (it.pos + 1), style: { '--w': Math.round(w1 * scale[it.pos]) + 'px' } }, im, h('div', { class: 'nm' }, it.o.name || ''));
       return el;
     };
@@ -1963,7 +2010,8 @@ function startVoting(rid, V) {
   const cards = new Map(); let cur = 0; let busy = false;
 
   function size() {
-    const th = track.clientHeight - 12, w = Math.min(window.innerWidth * 0.8, th * 9 / 16, 520);
+    const m = optMode(V.round), ar = m === 'tall' ? 9 / 16 : m === 'text' ? 0.8 : 16 / 9;
+    const th = track.clientHeight - 12, w = Math.min(window.innerWidth * (ar > 1 ? 0.9 : 0.8), th * ar, ar > 1 ? 720 : 520);
     track.style.setProperty('--cw', w + 'px');
     const pad = (window.innerWidth - w) / 2; track.style.paddingLeft = track.style.paddingRight = pad + 'px';
   }
@@ -1980,10 +2028,10 @@ function startVoting(rid, V) {
 
   function makeCard(o) {
     const img = h('img', { alt: '', draggable: 'false' }); const ph = h('div', { class: 'ph' }, '🖼');
-    const nm = h('div', { class: 'n' }), idx = h('div', { class: 'i' }); const mine = h('div', { class: 'v-mine' });
-    const el = h('div', { class: 'v-card' }, ph, img, h('div', { class: 'v-cap' }, nm, idx), mine);
+    const nm = h('div', { class: 'n' }), idx = h('div', { class: 'i' }); const mine = h('div', { class: 'v-mine' }); const tt = txtTile('', '1.9em');
+    const el = h('div', { class: 'v-card' }, ph, img, tt, h('div', { class: 'v-cap' }, nm, idx), mine);
     let imgId, loaded = false;
-    const c = { el, nm, idx, mine, img, set(o2) { if (o2.img !== imgId) { imgId = o2.img; loaded = false; img.removeAttribute('src'); if (Math.abs([...track.children].indexOf(el) - cur) <= 2) c.load(); } },
+    const c = { el, nm, idx, mine, img, tt, set(o2) { const im2 = optImg(o2, V.round); tt.textContent = o2.name || ''; tt.classList.toggle('hidden', optMode(V.round) !== 'text'); ph.classList.toggle('hidden', !im2 && optMode(V.round) === 'text'); if (im2 !== imgId) { imgId = im2; loaded = false; img.removeAttribute('src'); if (Math.abs([...track.children].indexOf(el) - cur) <= 2) c.load(); } },
       load() { if (loaded || !imgId) return; loaded = true; const want = imgId; loadImage(want).then(d => { if (want === imgId && d) { img.src = d; ph.classList.add('hidden'); } }); } };
     // Double tap
     let lastT = 0, lx = 0, ly = 0, sx = 0, sy = 0, moved = false, lastTouchVote = 0;
@@ -2057,6 +2105,7 @@ function startVoting(rid, V) {
     if (r === null) { $('#app').replaceChildren(h('div', { class: 'loading' }, 'Không tìm thấy lượt bình chọn này. Hãy quét lại mã QR trên màn hình.')); return; }
     if (!r) return;
     applyTitleLayout(vEl, r, true); setTitle(title, r);
+    if (V._om !== optMode(r)) { V._om = optMode(r); setOptVars(vEl, r, true); hint.textContent = optMode(r) === 'text' ? '👆👆 Chạm 2 lần vào lựa chọn để bình chọn · Vuốt để xem' : '👆👆 Chạm 2 lần vào ảnh để bình chọn · Vuốt để xem'; requestAnimationFrame(() => { size(); scrollTo(cur, false); }); }
     const opts = r.options || []; const picks = V.ballot?.picks || {};
     const seen = new Set();
     opts.forEach((o, i) => {
@@ -2082,7 +2131,7 @@ function startVoting(rid, V) {
       banner.classList.toggle('hidden', ph === 'open');
       banner.textContent = ph === 'draft' ? '⏳ Chưa mở bình chọn — bạn có thể xem trước các lựa chọn.' : ph === 'ended' ? '✅ Đã kết thúc bình chọn. Cảm ơn bạn đã tham gia!' : '';
       hint.classList.toggle('hidden', ph === 'ended');
-      if (ph === 'open' && V._seenOpen === false) { toast('Bình chọn đã mở! Chạm 2 lần vào ảnh để bình chọn'); navigator.vibrate?.([30, 60, 30]); }
+      if (ph === 'open' && V._seenOpen === false) { toast(optMode(r) === 'text' ? 'Bình chọn đã mở! Chạm 2 lần vào lựa chọn để bình chọn' : 'Bình chọn đã mở! Chạm 2 lần vào ảnh để bình chọn'); navigator.vibrate?.([30, 60, 30]); }
       V._seenOpen = ph === 'open';
       requestAnimationFrame(size); updateFoot(); renderReveal();
     }
