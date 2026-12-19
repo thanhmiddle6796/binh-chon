@@ -2329,7 +2329,7 @@ function quizView(rid) {
   const addType = h('select', {}, Object.entries(QTYPES).map(([k, t]) => h('option', { value: k }, t.icon + ' ' + t.label)));
   const qCard = h('section', { class: 'card' },
     h('div', { class: 'row', style: { marginBottom: '12px' } }, qTitle, h('div', { class: 'grow' }), addType, h('button', { class: 'btn primary', onclick: () => addQ(addType.value) }, '+ Thêm câu hỏi')),
-    h('p', { class: 'muted', style: { marginTop: 0 } }, 'Đáp án đúng được lưu riêng, khách không xem được cho đến khi bạn bấm “Hiện đáp án”. Bấm ▶ ở một câu để chạy ngay câu đó.'),
+    h('p', { class: 'muted', style: { marginTop: 0 } }, 'Câu mới thêm hiện trên cùng; số “Câu 1, 2, 3…” là thứ tự chơi. Đáp án đúng được lưu riêng, khách không xem được cho đến khi bạn bấm “Hiện đáp án”. Bấm ▶ ở một câu để chạy ngay câu đó.'),
     qList);
   function addQ(type) {
     const r0 = R(), id = B.newId(); const q = { id, type, text: '', time: r0.qTimeDef ?? 20, points: QTYPES[type].scored ? (r0.qPointsDef ?? 1000) : 0 };
@@ -2339,9 +2339,9 @@ function quizView(rid) {
     if (['mc', 'multi'].includes(type)) q.choices = [0, 1, 2, 3].map(() => ({ id: B.newId(), text: '' }));
     if (type === 'order') { q.choices = [0, 1, 2, 3].map(() => ({ id: B.newId(), text: '' })); keys = { ...keys, [id]: { order: q.choices.map(c => c.id) } }; saveKeys(); q.choices = shuffle(q.choices); }
     if (type === 'number') { keys = { ...keys, [id]: { num: '', tol: 0 } }; saveKeys(); }
-    saveQs(a => a.push(q));
+    focusQ = id; saveQs(a => a.push(q));
   }
-  const cards = new Map();
+  const cards = new Map(); let focusQ = null; // danh sách hiển thị câu mới nhất ở trên cùng
   function qCardEl(q, i) {
     const k = keys[q.id] || {};
     const upQ = (d, deb) => saveQs(a => { const x = a.find(x => x.id === q.id); if (x) Object.assign(x, d); });
@@ -2413,11 +2413,11 @@ function quizView(rid) {
     } else {
       body.append(h('div', { class: 'muted' }, { text: 'Khách gõ câu trả lời tự do. Màn chiếu hiện các câu trả lời dạng thẻ.', cloud: 'Khách gõ 1–3 từ. Màn chiếu gom lại thành đám mây từ: càng nhiều người viết, chữ càng to.', rating: 'Khách chấm 1–5 sao. Màn chiếu hiện điểm trung bình và phân bố.' }[q.type]));
     }
-    const el = h('div', { class: 'qz-q' + (cur ? ' cur' : '') },
+    const el = h('div', { class: 'qz-q' + (cur ? ' cur' : ''), 'data-no': String(i + 1) },
       h('div', { class: 'hd' }, h('span', { class: 'no' }, 'Câu ' + (i + 1)), typeSel,
         ok, h('div', { class: 'grow' }),
         h('button', { class: 'btn sm go', title: 'Chạy ngay câu này', onclick: () => startQ(Qs().findIndex(x => x.id === q.id)) }, '▶'),
-        h('button', { class: 'btn sm ghost', title: 'Lên', onclick: () => move(-1) }, '↑'), h('button', { class: 'btn sm ghost', title: 'Xuống', onclick: () => move(1) }, '↓'),
+        h('button', { class: 'btn sm ghost', title: 'Đưa lên (chơi sau câu kế tiếp)', onclick: () => move(1) }, '↑'), h('button', { class: 'btn sm ghost', title: 'Đưa xuống (chơi trước câu liền trước)', onclick: () => move(-1) }, '↓'),
         h('button', { class: 'btn sm ghost', title: 'Nhân bản', onclick: () => { const nid = B.newId(); const cp = JSON.parse(JSON.stringify(q)); cp.id = nid; if (keys[q.id]) { keys = { ...keys, [nid]: JSON.parse(JSON.stringify(keys[q.id])) }; saveKeys(); } saveQs(a => a.splice(a.findIndex(x => x.id === q.id) + 1, 0, cp)); } }, '⧉'),
         h('button', { class: 'btn sm danger', title: 'Xoá câu', onclick: () => { if (!confirm('Xoá câu hỏi này?')) return; if (q.img) B.deleteDoc('images/' + q.img).catch(() => {}); saveQs(a => a.splice(a.findIndex(x => x.id === q.id), 1)); const kk = { ...keys }; delete kk[q.id]; keys = kk; saveKeys(); } }, '🗑')),
       h('div', { class: 'row', style: { flexWrap: 'nowrap', alignItems: 'flex-start' } }, h('div', { style: { flex: 1 } }, ta),
@@ -2451,12 +2451,13 @@ function quizView(rid) {
         const n = qCardEl(q, i); const old = c?.el; c = { ...n, sig, type: q.type, nCh: (q.choices || []).length }; cards.set(q.id, c);
         if (old) old.replaceWith(c.el);
       } else c.syncVals();
-      if (qList.children[i] !== c.el) qList.insertBefore(c.el, qList.children[i] || null);
       c.q = q;
     });
     for (const [id, c] of cards) if (!seen.has(id)) { c.el.remove(); cards.delete(id); }
     if (!qs.length) { if (!qList.querySelector('.empty')) qList.replaceChildren(h('div', { class: 'empty' }, 'Chưa có câu hỏi nào. Chọn kiểu câu hỏi ở trên rồi bấm “+ Thêm câu hỏi”.')); }
     else qList.querySelector('.empty')?.remove();
+    [...qs].reverse().forEach((q, pos) => { const el = cards.get(q.id)?.el; if (el && qList.children[pos] !== el) qList.insertBefore(el, qList.children[pos] || null); });
+    if (focusQ && cards.get(focusQ)) { const el = cards.get(focusQ).el; focusQ = null; el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); el.querySelector('textarea')?.focus({ preventScroll: true }); }
   }
 
   A.main.append(ctrl, settings, qCard, look);
