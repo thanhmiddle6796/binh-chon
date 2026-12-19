@@ -892,16 +892,36 @@ function phonePreview(url) {
   document.addEventListener('keydown', key); document.body.append(m);
 }
 let presWin = null;
+const IS_SAFARI = /safari/i.test(navigator.userAgent) && !/chrome|chromium|crios|fxios|edg|android/i.test(navigator.userAgent);
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+const fsReq = el => { try { const r = (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el); r?.catch?.(() => {}); } catch { } };
+const fsExit = () => { try { const r = (document.exitFullscreen || document.webkitExitFullscreen)?.call(document); r?.catch?.(() => {}); } catch { } };
+function presLinkBox(url, msg) {
+  document.querySelector('.pres-link-box')?.remove();
+  const box = h('div', { class: 'pres-link-box', style: { position: 'fixed', left: '50%', bottom: '24px', transform: 'translateX(-50%)', zIndex: 9999, background: '#1e1b2e', color: '#fff', border: '1px solid #6d5dfc', borderRadius: '14px', padding: '14px 18px', maxWidth: '560px', boxShadow: '0 10px 30px rgba(0,0,0,.4)', display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' } },
+    h('div', { style: { flex: '1 1 260px', fontSize: '14px', lineHeight: '1.45' } }, msg),
+    h('a', { class: 'btn primary', href: url, target: 'vote-present', style: { textDecoration: 'none' }, onclick: () => setTimeout(() => box.remove(), 300) }, '🖥️ Mở màn trình chiếu'),
+    h('button', { class: 'btn sm', onclick: () => box.remove() }, '✕'));
+  document.body.append(box);
+}
 async function openPresenter() {
   const url = location.pathname + (A?.cohost ? '#present/' + A.cohost.rid : '#present');
   // Mở cửa sổ NGAY trong cú bấm (nếu chờ hỏi quyền trước, Chrome có thể chặn popup), rồi mới dời sang màn hình phụ.
   // Cửa sổ đã mở rồi thì bấm lại = thử dời sang màn hình phụ lần nữa.
   if (!presWin || presWin.closed) presWin = window.open(url, 'vote-present', 'popup,width=1280,height=720');
-  if (!presWin) { toast('Trình duyệt đã chặn cửa sổ bật lên — bấm biểu tượng chặn popup trên thanh địa chỉ, chọn "Luôn cho phép", rồi bấm lại.', 7000); return; }
+  if (!presWin) {
+    presLinkBox(url, IS_SAFARI
+      ? 'Safari đã chặn cửa sổ bật lên. Bấm nút bên cạnh để mở màn trình chiếu ở tab mới. Muốn lần sau tự mở: Safari → Cài đặt → Trang web → Cửa sổ bật lên → chọn "Cho phép" cho trang này.'
+      : 'Trình duyệt đã chặn cửa sổ bật lên. Bấm nút bên cạnh để mở màn trình chiếu ở tab mới (hoặc bấm biểu tượng chặn popup trên thanh địa chỉ → "Luôn cho phép").');
+    return;
+  }
+  document.querySelector('.pres-link-box')?.remove();
   try { presWin.focus(); } catch { }
   let other = null, note = '';
   try {
-    if (!('getScreenDetails' in window)) note = 'Trình duyệt này không tự dời được cửa sổ — hãy dùng Google Chrome hoặc kéo cửa sổ sang màn hình máy chiếu.';
+    if (!('getScreenDetails' in window)) note = IS_SAFARI
+      ? 'Đã mở màn trình chiếu ở cửa sổ (hoặc tab) mới. Safari không tự dời được sang máy chiếu: hãy kéo cửa sổ đó sang màn hình máy chiếu rồi nhấp vào nó (hoặc bấm F) để toàn màn hình. Muốn tự dời, hãy dùng Google Chrome.'
+      : 'Trình duyệt này không tự dời được cửa sổ — hãy dùng Google Chrome hoặc kéo cửa sổ sang màn hình máy chiếu.';
     else {
       const st = await navigator.permissions?.query({ name: 'window-management' }).catch(() => null);
       if (st && st.state === 'denied') note = 'Chrome đang chặn quyền "Quản lý cửa sổ". Bấm biểu tượng ổ khoá/cài đặt cạnh địa chỉ trang → Quản lý cửa sổ → Cho phép, rồi bấm lại.';
@@ -1621,9 +1641,9 @@ function presenter(fixedRid) {
   let roT; new ResizeObserver(() => { clearTimeout(roT); roT = setTimeout(() => render(), 120); }).observe(results);
   new ResizeObserver(() => relayout()).observe(pHead); new ResizeObserver(() => relayout()).observe(pMeta);
   setTimeout(() => hint.style.opacity = 0, 3000);
-  const fs = () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); hint.style.opacity = 0; };
+  const fs = () => { if (!fsEl()) fsReq(document.documentElement); hint.style.opacity = 0; };
   const backToAdmin = () => {
-    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    if (fsEl()) fsExit();
     if (window.opener && !window.opener.closed) { try { window.opener.focus(); } catch { } window.close(); }
     setTimeout(() => { location.hash = '#admin'; }, 300); // nếu cửa sổ không tự đóng được (mở trực tiếp), chuyển về trang quản trị
   };
@@ -1633,7 +1653,7 @@ function presenter(fixedRid) {
   document.addEventListener('click', () => fs());
   document.addEventListener('keydown', e => {
     if (e.key === 'f' || e.key === 'F') fs();
-    else if (e.key === 'Escape' && !document.fullscreenElement) backToAdmin();
+    else if (e.key === 'Escape' && !fsEl()) backToAdmin();
   });
 
   B.watchDoc('meta/config', d => { P.config = { ...DEF_CONFIG, ...(d || {}) }; render(); });
