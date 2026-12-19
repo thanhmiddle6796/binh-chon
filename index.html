@@ -1060,10 +1060,11 @@ function roundView(rid) {
     if (!confirm('Làm lại lượt này?\n\nSẽ xoá: toàn bộ phiếu của khách' + (A.cohost ? '' : ', phiếu cộng thêm') + ', lời chúc và emoji.\nLượt trở về trạng thái trước giờ bắt đầu. Đề cử, ảnh và thiết lập vẫn giữ nguyên.')) return;
     bReset.disabled = true; toast('Đang làm lại lượt…', 20000);
     try {
+      await B.deleteCol(`rounds/${rid}/presence`).catch(() => {});
       await upd({ status: 'draft', openedAt: null, reveal: null, preView: 'tiers' });
       await Promise.all([B.deleteCol(`rounds/${rid}/ballots`), B.deleteCol(`rounds/${rid}/wall`),
         A.cohost ? null : B.deleteDoc(`rounds/${rid}/private/bonus`).catch(() => {})]);
-      revKey = null; toast('Đã làm lại: xoá phiếu, lời chúc & emoji. Lượt đang ở trạng thái trước giờ bắt đầu.', 3500);
+      revKey = null; toast('Đã làm lại: xoá phiếu, số người tham dự, lời chúc & emoji. Lượt đang ở trạng thái trước giờ bắt đầu.', 3500);
     } catch (e) { toast('Lỗi khi làm lại: ' + (e.code || e.message), 5000); }
     bReset.disabled = false;
   } }, '↺ Xoá phiếu & làm lại');
@@ -1880,11 +1881,14 @@ function votePage(rid) {
     if (started) return; started = true;
     // ghi nhận 1 lần thiết bị đã vào lượt (để màn chiếu đếm số người tham dự); bỏ qua khi quản trị xem thử
     if (u.anon) B.setDoc(`rounds/${rid}/presence/${u.uid}`, { at: B.TS() }, false).catch(() => {});
-    voter(rid, u.uid);
+    voter(rid, u.uid, u.anon);
   });
 }
-async function voter(rid, uid) {
+async function voter(rid, uid, anon) {
   const V = { config: null, round: undefined, ballot: null, key: null, uidOwner: uid, name: localStorage.getItem('vt-name') || '' };
+  // Quản trị bấm làm lại thì danh sách người tham dự bị xoá: điện thoại đang mở tự ghi nhận lại khi lượt trở về 'draft' và khi lượt bắt đầu lại.
+  let presSt;
+  V.markPres = d => { const st = d && d.status; if (anon && presSt && st && st !== presSt && (st === 'draft' || presSt === 'draft')) setTimeout(() => B.setDoc(`rounds/${rid}/presence/${uid}`, { at: B.TS() }, false).catch(() => {}), 1500 + Math.random() * 1500); if (st) presSt = st; };
   V.rid = rid; V.gTheme = null; let themeKey = '';
   V.applyEff = () => { const t = effTheme(V.gTheme, V.round), k = JSON.stringify(t); if (k !== themeKey) { themeKey = k; applyTheme(t, true, 2500); } };
   B.watchDoc('meta/theme', d => { V.gTheme = d; V.applyEff(); });
@@ -2156,7 +2160,7 @@ function startVoting(rid, V) {
       requestAnimationFrame(size); updateFoot(); renderReveal();
     }
   }
-  B.watchDoc('rounds/' + rid, d => { V.round = d; V.applyEff(); wallBar.classList.toggle('hidden', !effWall(V.config, d)); render(); });
+  B.watchDoc('rounds/' + rid, d => { V.round = d; V.markPres(d); V.applyEff(); wallBar.classList.toggle('hidden', !effWall(V.config, d)); render(); });
   B.watchDoc(path, d => { V.ballot = d; render(); });
   setInterval(tick, 500);
   requestAnimationFrame(size);
@@ -2329,6 +2333,7 @@ function quizView(rid) {
     if (!confirm('Chơi lại từ đầu?\n\nSẽ xoá: toàn bộ câu trả lời, điểm, lời chúc và emoji của lượt này.\nCâu hỏi và thiết lập vẫn giữ nguyên.')) return;
     bReset.disabled = true; toast('Đang làm lại…', 20000);
     try {
+      await B.deleteCol(`rounds/${rid}/presence`).catch(() => {});
       await upd({ status: 'draft', qState: 'lobby', qi: -1, qId: null, qOpenedAt: null, qAns: null, qRevealed: [], qOpened: {}, preView: 'lobby' });
       await Promise.all([B.deleteCol(`rounds/${rid}/answers`), B.deleteCol(`rounds/${rid}/wall`), B.deleteDoc(`rounds/${rid}/pub/live`).catch(() => {}), B.deleteDoc(`rounds/${rid}/pub/scores`).catch(() => {})]);
       lastLive = lastScores = ''; toast('Đã làm lại. Đố vui trở về màn chờ.', 3000);
@@ -2852,7 +2857,7 @@ function startQuiz(rid, V) {
     const k = quizPhase(r) + (r.qId || '') + open;
     if (k !== lastPh) { if (quizPhase(r) === 'question' && r.qId !== lastQ && lastPh !== null && open) { navigator.vibrate?.([30, 60, 30]); } lastQ = r.qId; lastPh = k; render(); }
   }
-  B.watchDoc('rounds/' + rid, d => { V.round = d; V.applyEff(); wallBar.classList.toggle('hidden', !effWall(V.config, d)); render(); });
+  B.watchDoc('rounds/' + rid, d => { V.round = d; V.markPres(d); V.applyEff(); wallBar.classList.toggle('hidden', !effWall(V.config, d)); render(); });
   B.watchDoc(`rounds/${rid}/pub/scores`, d => { scores = d; render(); });
   setInterval(tick, 400);
 }
