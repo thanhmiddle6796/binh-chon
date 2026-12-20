@@ -892,6 +892,8 @@ function phonePreview(url) {
   document.addEventListener('keydown', key); document.body.append(m);
 }
 let presWin = null;
+// Co-host không đổi được màn chiếu chung của sự kiện: nút này mở màn chiếu riêng của lượt trên máy co-host.
+const cohostScreenBtn = () => h('button', { class: 'btn', onclick: openPresenter }, '📺 Mở màn chiếu của lượt');
 const IS_SAFARI = /safari/i.test(navigator.userAgent) && !/chrome|chromium|crios|fxios|edg|android/i.test(navigator.userAgent);
 const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
 const fsReq = el => { try { const r = (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el); r?.catch?.(() => {}); } catch { } };
@@ -1076,7 +1078,7 @@ function roundView(rid) {
     h('div', { class: 'ctrl-grid' },
       h('div', { style: { display: 'flex', flexDirection: 'column', gap: '14px' } },
         h('div', { class: 'row' }, chip, timer, stats),
-        h('div', { class: 'row' }, bStart, bStop, bAdd, A.cohost ? null : bLive),
+        h('div', { class: 'row' }, bStart, bStop, bAdd, A.cohost ? cohostScreenBtn() : bLive),
         preRow,
         h('div', { class: 'row' }, bRes, bQR),
         h('div', { class: 'row' }, h('button', { class: 'btn', onclick: exportCSV }, '⬇ Xuất kết quả CSV'), bReset,
@@ -2349,7 +2351,7 @@ function quizView(rid) {
         h('div', { class: 'row' }, chip, timer, stats), stepsEl, nowQ,
         h('div', { class: 'row' }, bNext, bStopQ, bTime, bBoard, bFinal, bLobby),
         preRow,
-        h('div', { class: 'row' }, A.cohost ? null : bLive, bQR),
+        h('div', { class: 'row' }, A.cohost ? cohostScreenBtn() : bLive, bQR),
         h('div', { class: 'row' }, h('button', { class: 'btn', onclick: exportCSV }, '⬇ Xuất điểm & câu trả lời CSV'), bReset,
           A.cohost ? null : h('button', { class: 'btn danger', onclick: deleteRound }, '🗑 Xoá lượt'))),
       h('div', { class: 'qr-box' }, qrCanvas, qrMsg, h('div', { class: 'qr-link', text: link }),
